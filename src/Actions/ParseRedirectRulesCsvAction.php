@@ -30,7 +30,7 @@ final class ParseRedirectRulesCsvAction
         fwrite($stream, $csv);
         rewind($stream);
 
-        $headers = fgetcsv($stream);
+        $headers = fgetcsv($stream, escape: '');
 
         if ($headers === false) {
             fclose($stream);
@@ -43,8 +43,9 @@ final class ParseRedirectRulesCsvAction
             $headers,
         );
         $rows = [];
+        $escape = in_array('csv_encoding', $normalizedHeaders, true) ? '' : '\\';
 
-        while (($values = fgetcsv($stream)) !== false) {
+        while (($values = fgetcsv($stream, escape: $escape)) !== false) {
             if ($values === [null]) {
                 continue;
             }
@@ -57,6 +58,15 @@ final class ParseRedirectRulesCsvAction
                 }
 
                 $row[$header] = $values[$index] ?? null;
+            }
+
+            if (($row['csv_encoding'] ?? null) === 'spreadsheet-safe-v1') {
+                foreach ($row as $key => $value) {
+                    if (is_string($value) && str_starts_with($value, "'")) {
+                        $row[$key] = substr($value, 1);
+                    }
+                }
+                unset($row['csv_encoding']);
             }
 
             $rows[] = $row;

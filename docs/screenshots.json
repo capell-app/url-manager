@@ -10,21 +10,37 @@
     "entries": [
         {
             "id": "installed-rule-created",
-            "title": "Redirect rule created in the installed Filament admin.",
+            "title": "Saved redirect rule in the installed Filament admin.",
             "package": "url-manager",
             "surface": "admin",
             "targetType": "admin-url",
             "target": "RedirectRulesPage/create",
-            "url": "/url-manager/redirects",
+            "url": "/screenshot-fixtures/url-manager/saved-rule",
             "scenario": "admin-index",
             "colorSchemes": ["light"],
             "user": "admin",
             "required": true,
             "requiresPackages": ["capell-app/url-manager"],
             "evidenceKind": "installed-app-filament-capture",
-            "notes": "Captured after submitting the real Create redirect action in a freshly installed local Capell application.",
+            "notes": "Open the saved seeded redirect in the real Edit redirect action to inspect its source, destination and response outcome without changing it.",
             "screenshotPath": "packages/url-manager/docs/screenshots/installed-rule-created.png",
-            "useCase": "An editor creates a managed redirect through the installed URL Manager admin."
+            "useCase": "An editor inspects a saved managed redirect through the installed URL Manager admin.",
+            "beforeWait": [
+                {
+                    "type": "fill",
+                    "selector": ".fi-ta-search-field input",
+                    "value": "/screenshot-saved-rule"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-filter-indicators:has-text(\"Search: /screenshot-saved-rule\")"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-saved-rule\") button[wire\\:click*=\"'edit'\"]"
+                }
+            ],
+            "waitFor": "input[id$=\".source_url\"]"
         },
         {
             "id": "installed-csv-preview",
@@ -40,9 +56,33 @@
             "required": true,
             "requiresPackages": ["capell-app/url-manager"],
             "evidenceKind": "installed-app-filament-capture",
-            "notes": "Captured after submitting a three-row CSV to the real Preview import action; the success notification reports three rows ready and zero requiring attention.",
+            "notes": "Open the real import wizard, paste the three owned mappings and advance to Review and resolve without applying changes.",
             "screenshotPath": "packages/url-manager/docs/screenshots/installed-csv-preview.png",
-            "useCase": "A migration team validates redirect mappings before applying them."
+            "useCase": "A migration team validates redirect mappings before applying them.",
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import and export\")"
+                },
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import redirects\")"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": "textarea[id$=\".csv_contents\"]"
+                },
+                {
+                    "type": "fill",
+                    "selector": "textarea[id$=\".csv_contents\"]",
+                    "value": "source_url,target_url,status_code,match_type\n/screenshot-import-one,/pricing,301,exact\n/screenshot-import-two,/guides,308,prefix\n/screenshot-import-gone,,410,exact\n"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-modal-window button:has-text(\"Next\")"
+                }
+            ],
+            "waitFor": ".fi-modal-window:has-text(\"rows needing attention\")"
         },
         {
             "id": "installed-csv-import",
@@ -58,9 +98,47 @@
             "required": true,
             "requiresPackages": ["capell-app/url-manager"],
             "evidenceKind": "installed-app-filament-capture",
-            "notes": "Captured after the real Import redirects action committed exact 301, prefix 308, and inactive 410 rows.",
+            "notes": "Review and apply three owned screenshot-import mappings through the real import wizard. Repeated captures update those mappings through the same reviewed import contract.",
             "screenshotPath": "packages/url-manager/docs/screenshots/installed-csv-import.png",
-            "useCase": "A migration team applies a reviewed redirect map in bulk."
+            "useCase": "A migration team applies a reviewed redirect map in bulk.",
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import and export\")"
+                },
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import redirects\")"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": "textarea[id$=\".csv_contents\"]"
+                },
+                {
+                    "type": "fill",
+                    "selector": "textarea[id$=\".csv_contents\"]",
+                    "value": "source_url,target_url,status_code,match_type\n/screenshot-import-one,/pricing,301,exact\n/screenshot-import-two,/guides,308,prefix\n/screenshot-import-gone,,410,exact\n"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-modal-window button:has-text(\"Next\")"
+                }
+            ],
+            "waitFor": ".fi-modal-window:has-text(\"rows needing attention\")",
+            "interactions": [
+                {
+                    "type": "click",
+                    "selector": ".fi-modal-window button:has-text(\"Next\")"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-modal-window button:has-text(\"Apply reviewed import\")"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-no-notification:has-text(\"redirects imported\")"
+                }
+            ]
         },
         {
             "id": "installed-conflict-rejected",
@@ -76,9 +154,33 @@
             "required": true,
             "requiresPackages": ["capell-app/url-manager"],
             "evidenceKind": "installed-app-filament-capture",
-            "notes": "Captured from the real warning notification: one row is ready and one competing rule needs attention.",
+            "notes": "Review two competing destinations for the same source in the real import wizard. The review must show rows needing attention without applying either mapping.",
             "screenshotPath": "packages/url-manager/docs/screenshots/installed-conflict-rejected.png",
-            "useCase": "An editor sees a competing source-and-scope mapping rejected before import."
+            "useCase": "An editor sees a competing source-and-scope mapping rejected before import.",
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import and export\")"
+                },
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import redirects\")"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": "textarea[id$=\".csv_contents\"]"
+                },
+                {
+                    "type": "fill",
+                    "selector": "textarea[id$=\".csv_contents\"]",
+                    "value": "source_url,target_url,status_code\n/screenshot-conflict,/first,301\n/screenshot-conflict,/second,301\n"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-modal-window button:has-text(\"Next\")"
+                }
+            ],
+            "waitFor": ".fi-modal-window:has-text(\"rows needing attention\")"
         },
         {
             "id": "installed-404-converted",
