@@ -34,6 +34,7 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
 
     public static PackageTypeEnum $type = PackageTypeEnum::Plugin;
 
+    #[Override]
     public function configurePackage(Package $package): void
     {
         $package
@@ -47,6 +48,7 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
                 '2026_05_31_000003_create_url_manager_not_found_opportunities_table',
                 '2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table',
                 '2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table',
+                '2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager',
             ]);
     }
 
