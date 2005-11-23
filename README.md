@@ -15,7 +15,7 @@ Evidence: [`src/Actions/ResolveRedirectRuleAction.php`](src/Actions/ResolveRedir
 Status details:
 
 - Status: Available
-- Tier: free
+- Tier: premium
 - Bundle: search-seo
 - Composer package: `capell-app/url-manager`
 - Namespace: `Capell\UrlManager`
