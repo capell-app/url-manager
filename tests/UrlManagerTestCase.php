@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
 use Orchestra\Testbench\TestCase;
 use Override;
 use RuntimeException;
+use Spatie\LaravelData\LaravelDataServiceProvider;
 
 class UrlManagerTestCase extends TestCase
 {
@@ -42,6 +43,7 @@ class UrlManagerTestCase extends TestCase
         return [
             CapellServiceProvider::class,
             NestedSetServiceProvider::class,
+            LaravelDataServiceProvider::class,
         ];
     }
 
@@ -52,7 +54,7 @@ class UrlManagerTestCase extends TestCase
         $permissionConfig = require dirname(__DIR__, 3) . '/vendor/spatie/laravel-permission/config/permission.php';
 
         Config::set('database.default', 'sqlite');
-        Config::set('database.connections.sqlite.database', self::databasePath());
+        Config::set('database.connections.sqlite.database', $this->databasePath());
         Config::set('database.connections.sqlite.foreign_key_constraints', false);
         Config::set('database.connections.sqlite.url');
         Config::set('permission', $permissionConfig);
@@ -76,7 +78,7 @@ class UrlManagerTestCase extends TestCase
         $migrator->path(__DIR__ . '/../database/migrations');
     }
 
-    private static function databasePath(): string
+    private function databasePath(): string
     {
         if (self::$databasePath !== null) {
             return self::$databasePath;

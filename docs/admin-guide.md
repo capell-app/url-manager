@@ -7,14 +7,16 @@ This guide is for editors who keep links working and owners deciding how to hand
 ### How to create a redirect
 
 1. Go to **URL Manager**.
-2. Click **Create redirect**.
-3. Enter the old URL (the address that should move) and the new URL (where it should go).
-4. **Activate redirect** and save. Visitors to the old address now land on the new one.
+2. Click **Add redirect**.
+3. Enter the source URL and choose **Permanent move**, **Temporary move**, or **Gone**. Enter a destination for a move; Gone needs no destination.
+4. Save. New redirects are active, match the exact URL and preserve query strings by default.
+
+Open **Advanced** to choose an exact status code (301, 302, 307, 308 or 410), prefix/regex matching, priority, inactive status, query-string handling or notes. Permanent and temporary moves default to 301 and 302; Gone uses 410. Editing a scoped redirect retains its site and language.
 
 ### How to check your redirects are working
 
 1. Go to **URL Manager** and review the list of redirects.
-2. Check each one shows as **Active**, and look at the **Hits** and **Last hit** columns to confirm real traffic is being redirected.
+2. The default table shows **Route**, **Outcome** (including active/inactive status), and **Activity**. Use the column selector for match type, priority, separate destination/status columns and the exact last-hit time.
 3. Use this view to confirm URL Manager is installed and tracking redirect health before any SEO clean-up work.
 
 ### How to fix a link that moved
@@ -25,10 +27,11 @@ This guide is for editors who keep links working and owners deciding how to hand
 
 ### How to import many redirects at once
 
-1. In **URL Manager**, open the import tool.
-2. Use **Download template** to get the correct spreadsheet format.
-3. Fill it in, then **Preview import** to check it before applying.
-4. **Import redirects** to add them all.
+1. Open **Import and export** and use **Download template** for the CSV format.
+2. Choose **Import redirects**, upload a file or paste CSV, then continue to **Review and resolve**. No rules have been written yet.
+3. Review the new and updated routes. If rows need attention, go back to **Upload**, correct or remove those rows in the CSV, then review again. An invalid row blocks the entire import; no rows are silently skipped.
+4. Continue to **Apply** and select **Apply reviewed import**. Updates replace the existing matching rules. A changed CSV or competing rule invalidates the review, so review again before applying.
+5. If the rules were imported but cache refresh is pending, use **Retry cache refresh** on the redirects list. This retries only cache invalidation, without importing the rows again.
 
 For a small migration, start with this three-row CSV:
 
@@ -43,7 +46,7 @@ The final row intentionally has no target because HTTP 410 marks the old campaig
 
 ### How to export your redirects
 
-1. In **URL Manager**, choose **Export redirects**.
+1. In **URL Manager**, open **Import and export** and choose **Export redirects**.
 2. Save the file as a backup or to review your redirects in a spreadsheet.
 
 ## Rolling out URL Manager (for owners)
@@ -67,14 +70,14 @@ The final row intentionally has no target because HTTP 410 marks the old campaig
 
 | Role       | First useful screen                                |
 | ---------- | -------------------------------------------------- |
-| Editor     | **Create redirect** and **404 opportunities**      |
+| Editor     | **Add redirect** and **404 opportunities**         |
 | Site owner | The **Redirects** list: keep it tidy and loop-free |
 
 ## Troubleshooting for editors
 
-| What you see                       | What it means                                          | What to do                                                               |
-| ---------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------ |
-| A redirect isn't working           | It isn't active                                        | Open it and **Activate redirect**                                        |
-| The page keeps reloading or errors | A redirect loop (two redirects point at each other)    | Remove one side of the loop so the chain ends at a real page             |
-| A bulk import didn't apply         | The file format was wrong, or preview wasn't confirmed | Use **Download template**, fix the file, **Preview import**, then import |
-| Visitors still hit a 404           | The old URL has no redirect yet                        | Find it in **404 opportunities** and add a redirect                      |
+| What you see                       | What it means                                          | What to do                                                   |
+| ---------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------ |
+| A redirect isn't working           | It isn't active                                        | Open it and **Activate redirect**                            |
+| The page keeps reloading or errors | A redirect loop (two redirects point at each other)    | Remove one side of the loop so the chain ends at a real page |
+| A bulk import didn't apply         | The file format was wrong, or preview wasn't confirmed | Fix the CSV, review it again, then **Apply reviewed import** |
+| Visitors still hit a 404           | The old URL has no redirect yet                        | Find it in **404 opportunities** and add a redirect          |

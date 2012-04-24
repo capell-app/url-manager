@@ -30,26 +30,28 @@ it('preserves an existing core redirect decision before checking managed redirec
         ->and($decision?->statusCode)->toBe(308);
 });
 
-it('resolves managed redirects through the core redirect resolver contract', function (): void {
+it('resolves managed redirects through the core redirect resolver contract', function (int $statusCode, bool $preserveQuery): void {
     UpsertRedirectRuleAction::run(new RedirectRuleData(
         sourceUrl: '/legacy',
         targetUrl: '/current',
         siteId: 1,
         languageId: 1,
+        statusCode: $statusCode,
+        preserveQuery: $preserveQuery,
     ));
 
     app()->instance('request', Request::create('/legacy?utm_source=test', Symfony\Component\HttpFoundation\Request::METHOD_GET));
 
     $decision = (new UrlManagerRedirectResolver)->resolve(urlManagerTestSite(), urlManagerTestLanguage(), '/legacy');
 
-    expect($decision?->targetUrl)->toBe('/current?utm_source=test')
-        ->and($decision?->statusCode)->toBe(301)
+    expect($decision?->targetUrl)->toBe($preserveQuery ? '/current?utm_source=test' : '/current')
+        ->and($decision?->statusCode)->toBe($statusCode)
         ->and(RedirectRule::query()->first()?->hit_count)->toBe(0);
 
     app()->terminate();
 
     expect(RedirectRule::query()->first()?->hit_count)->toBe(1);
-});
+})->with([301, 302, 307, 308])->with([true, false]);
 
 it('does not return 410 rules as redirect decisions', function (): void {
     UpsertRedirectRuleAction::run(new RedirectRuleData(

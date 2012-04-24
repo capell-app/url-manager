@@ -5,22 +5,22 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Filament\Pages\Tables;
 
 use BackedEnum;
-use Capell\UrlManager\Actions\ApplyRedirectImportPlanAction;
 use Capell\UrlManager\Actions\BindRedirectRulesCsvUploadAction;
-use Capell\UrlManager\Actions\BuildRedirectImportPlanAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvTemplateAction;
 use Capell\UrlManager\Actions\DeleteRedirectRuleAction;
-use Capell\UrlManager\Actions\ParseRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\ResolveRedirectRulesCsvContentsAction;
 use Capell\UrlManager\Actions\SetRedirectRuleStatusAction;
 use Capell\UrlManager\Actions\UpdateRedirectRuleAction;
 use Capell\UrlManager\Actions\UpsertRedirectRuleAction;
-use Capell\UrlManager\Data\RedirectImportSourceData;
+use Capell\UrlManager\Data\PlannedRedirectImportRowData;
+use Capell\UrlManager\Data\RedirectImportPlanData;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
+use Capell\UrlManager\Enums\RedirectOutcome;
 use Capell\UrlManager\Enums\RedirectRuleStatus;
 use Capell\UrlManager\Enums\UrlManagerPermission;
+use Capell\UrlManager\Filament\Pages\RedirectRulesPage;
 use Capell\UrlManager\Filament\Pages\Schemas\RedirectRuleForm;
 use Capell\UrlManager\Models\RedirectRule;
 use Filament\Actions\Action;
@@ -31,7 +31,11 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -49,42 +53,51 @@ final class RedirectRulesTable
             ->query(fn (): Builder => RedirectRule::query())
             ->columns([
                 TextColumn::make('source_url')
-                    ->label(__('capell-url-manager::table.source_url'))
-                    ->searchable()
+                    ->label(__('capell-url-manager::table.route'))
+                    ->description(fn (RedirectRule $record): string => $record->status_code === 410 ? __('capell-url-manager::generic.gone') : $record->target_url)
+                    ->wrap()
+                    ->searchable(['source_url', 'target_url'])
                     ->sortable()
                     ->copyable(),
                 TextColumn::make('target_url')
                     ->label(__('capell-url-manager::table.target_url'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable()
                     ->sortable()
                     ->copyable(),
                 TextColumn::make('status_code')
-                    ->label(__('capell-url-manager::table.status_code'))
+                    ->label(__('capell-url-manager::table.outcome'))
+                    ->formatStateUsing(fn (RedirectRule $record): string => RedirectOutcome::forStatusCode($record->status_code)->getLabel() . ' (' . $record->status_code . ')')
+                    ->description(fn (RedirectRule $record): string => $record->status->getLabel())
+                    ->wrap()
                     ->badge()
                     ->alignCenter()
                     ->sortable(),
                 TextColumn::make('match_type')
                     ->label(__('capell-url-manager::table.match_type'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge()
                     ->sortable(),
                 TextColumn::make('status')
                     ->label(__('capell-url-manager::table.status'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge()
                     ->sortable(),
                 TextColumn::make('priority')
                     ->label(__('capell-url-manager::table.priority'))
                     ->numeric()
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('hit_count')
-                    ->label(__('capell-url-manager::table.hit_count'))
+                    ->label(__('capell-url-manager::table.activity'))
+                    ->description(fn (RedirectRule $record): string => $record->last_hit_at?->diffForHumans() ?? __('capell-url-manager::generic.no_hits'))
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('last_hit_at')
                     ->label(__('capell-url-manager::table.last_hit_at'))
                     ->dateTime()
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -95,7 +108,11 @@ final class RedirectRulesTable
                 EditAction::make('edit')
                     ->label(__('capell-url-manager::action.edit_redirect'))
                     ->schema(fn (Schema $schema): Schema => RedirectRuleForm::configure($schema))
-                    ->using(fn (RedirectRule $record, array $data): RedirectRule => UpdateRedirectRuleAction::run($record, self::redirectRuleDataFromFormData($data)))
+                    ->using(fn (RedirectRule $record, array $data): RedirectRule => UpdateRedirectRuleAction::run($record, self::redirectRuleDataFromFormData([
+                        ...$data,
+                        'site_id' => $record->site_id,
+                        'language_id' => $record->language_id,
+                    ])))
                     ->authorize(fn (): bool => self::canManageRedirectRules())
                     ->successNotificationTitle(__('capell-url-manager::action.redirect_updated')),
                 ActionGroup::make([
@@ -118,80 +135,40 @@ final class RedirectRulesTable
                     ->using(fn (array $data): RedirectRule => UpsertRedirectRuleAction::run(self::redirectRuleDataFromFormData($data)))
                     ->authorize(fn (): bool => self::canManageRedirectRules())
                     ->successNotificationTitle(__('capell-url-manager::action.redirect_created')),
-                Action::make('importRedirectRules')
-                    ->label(__('capell-url-manager::action.import_redirects'))
+                ActionGroup::make([
+                    self::importAction(),
+                    Action::make('exportRedirectRules')
+                        ->label(__('capell-url-manager::action.export_redirects'))
+                        ->authorize(fn (): bool => self::canViewRedirectRules())
+                        ->action(fn (): StreamedResponse => response()->streamDownload(
+                            function (): void {
+                                echo BuildRedirectRulesCsvAction::run();
+                            },
+                            'redirect-rules-' . now()->format('Y-m-d-His') . '.csv',
+                            ['Content-Type' => 'text/csv'],
+                        )),
+                    Action::make('downloadRedirectImportTemplate')
+                        ->label(__('capell-url-manager::action.download_import_template'))
+                        ->authorize(fn (): bool => self::canViewRedirectRules())
+                        ->action(fn (): StreamedResponse => response()->streamDownload(
+                            function (): void {
+                                echo BuildRedirectRulesCsvTemplateAction::run();
+                            },
+                            'redirect-rules-template.csv',
+                            ['Content-Type' => 'text/csv'],
+                        )),
+                ])
+                    ->label(__('capell-url-manager::action.import_export'))
+                    ->button()
+                    ->color('gray'),
+                Action::make('retryImportCacheInvalidation')
+                    ->label(__('capell-url-manager::action.retry_import_cache'))
+                    ->color('warning')
+                    ->visible(fn (RedirectRulesPage $livewire): bool => ($livewire->redirectImportReceipt['runtimeCacheInvalidationPending'] ?? false) === true)
                     ->authorize(fn (): bool => self::canManageRedirectRules())
-                    ->schema(self::importSchema())
-                    ->action(function (array $data): void {
-                        $csv = ResolveRedirectRulesCsvContentsAction::run(self::bindUploadedCsv($data));
-                        $source = new RedirectImportSourceData(ParseRedirectRulesCsvAction::run($csv));
-                        $plan = BuildRedirectImportPlanAction::run($source);
-                        $skipped = count($plan->invalidRowNumbers);
-                        $imported = 0;
-                        $cacheInvalidationPending = false;
-
-                        if ($skipped === 0) {
-                            $receipt = ApplyRedirectImportPlanAction::run($plan);
-                            $imported = $receipt->imported();
-                            $cacheInvalidationPending = $receipt->runtimeCacheInvalidationPending;
-                        }
-
-                        Notification::make()
-                            ->status($skipped === 0 && ! $cacheInvalidationPending ? 'success' : 'warning')
-                            ->title(__(
-                                'capell-url-manager::action.redirect_imported',
-                                [
-                                    'imported' => $imported,
-                                    'skipped' => $skipped,
-                                ],
-                            ))
-                            ->body($cacheInvalidationPending
-                                ? __('capell-url-manager::action.redirect_import_cache_pending')
-                                : implode(PHP_EOL, array_slice($plan->errors, 0, 5)))
-                            ->send();
+                    ->action(function (RedirectRulesPage $livewire): void {
+                        $livewire->retryImportCacheInvalidation();
                     }),
-                Action::make('previewRedirectImport')
-                    ->label(__('capell-url-manager::action.preview_import'))
-                    ->authorize(fn (): bool => self::canManageRedirectRules())
-                    ->schema(self::importSchema())
-                    ->action(function (array $data): void {
-                        $csv = ResolveRedirectRulesCsvContentsAction::run(self::bindUploadedCsv($data));
-                        $source = new RedirectImportSourceData(ParseRedirectRulesCsvAction::run($csv));
-                        $plan = BuildRedirectImportPlanAction::run($source);
-                        $invalid = count($plan->invalidRowNumbers);
-
-                        Notification::make()
-                            ->status($invalid === 0 ? 'success' : 'warning')
-                            ->title(__(
-                                'capell-url-manager::action.redirect_import_previewed',
-                                [
-                                    'valid' => $plan->totalRows - $invalid,
-                                    'invalid' => $invalid,
-                                ],
-                            ))
-                            ->body(implode(PHP_EOL, array_slice($plan->errors, 0, 5)))
-                            ->send();
-                    }),
-                Action::make('exportRedirectRules')
-                    ->label(__('capell-url-manager::action.export_redirects'))
-                    ->authorize(fn (): bool => self::canViewRedirectRules())
-                    ->action(fn (): StreamedResponse => response()->streamDownload(
-                        function (): void {
-                            echo BuildRedirectRulesCsvAction::run();
-                        },
-                        'redirect-rules-' . now()->format('Y-m-d-His') . '.csv',
-                        ['Content-Type' => 'text/csv'],
-                    )),
-                Action::make('downloadRedirectImportTemplate')
-                    ->label(__('capell-url-manager::action.download_import_template'))
-                    ->authorize(fn (): bool => self::canViewRedirectRules())
-                    ->action(fn (): StreamedResponse => response()->streamDownload(
-                        function (): void {
-                            echo BuildRedirectRulesCsvTemplateAction::run();
-                        },
-                        'redirect-rules-template.csv',
-                        ['Content-Type' => 'text/csv'],
-                    )),
             ])
             ->toolbarActions([
                 self::bulkStatusAction('activateRedirectRules', __('capell-url-manager::action.activate_redirects'), RedirectRuleStatus::Active),
@@ -229,23 +206,108 @@ final class RedirectRulesTable
             ->action(fn (Collection $records): int => SetRedirectRuleStatusAction::run($records, $status));
     }
 
-    /**
-     * @return array<int, mixed>
-     */
-    private static function importSchema(): array
+    private static function importAction(): Action
     {
-        return [
-            FileUpload::make('csv')
-                ->label(__('capell-url-manager::table.csv_file'))
-                ->disk('local')
-                ->directory(BindRedirectRulesCsvUploadAction::STAGING_DIRECTORY)
-                ->maxSize(2048)
-                ->acceptedFileTypes(['text/csv', 'text/plain']),
-            Textarea::make('csv_contents')
-                ->label(__('capell-url-manager::table.csv_contents'))
-                ->rows(12)
-                ->columnSpanFull(),
-        ];
+        return Action::make('importRedirectRules')
+            ->label(__('capell-url-manager::action.import_redirects'))
+            ->authorize(fn (): bool => self::canManageRedirectRules())
+            ->beforeFormFilled(function (RedirectRulesPage $livewire): void {
+                $livewire->redirectImportReview = null;
+            })
+            ->modalSubmitActionLabel(__('capell-url-manager::action.apply_reviewed_import'))
+            ->steps([
+                Step::make(__('capell-url-manager::action.upload_import'))
+                    ->schema([
+                        FileUpload::make('csv')
+                            ->label(__('capell-url-manager::table.csv_file'))
+                            ->disk('local')
+                            ->directory(BindRedirectRulesCsvUploadAction::STAGING_DIRECTORY)
+                            ->maxSize(2048)
+                            ->acceptedFileTypes(['text/csv', 'text/plain'])
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, RedirectRulesPage $livewire): void {
+                                $set('csv_contents', '');
+                                $livewire->redirectImportReview = null;
+                            }),
+                        Textarea::make('csv_contents')
+                            ->label(__('capell-url-manager::table.csv_contents'))
+                            ->helperText(__('capell-url-manager::generic.import_csv_help'))
+                            ->rows(10)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (RedirectRulesPage $livewire): void {
+                                $livewire->redirectImportReview = null;
+                            }),
+                    ])
+                    ->afterValidation(function (Step $component, Get $get, Set $set, RedirectRulesPage $livewire): void {
+                        if (blank($get('csv_contents'))) {
+                            foreach ($component->getChildSchema()?->getComponents() ?? [] as $field) {
+                                if ($field instanceof FileUpload) {
+                                    $field->saveUploadedFiles();
+                                }
+                            }
+                        }
+
+                        $csv = ResolveRedirectRulesCsvContentsAction::run(self::bindUploadedCsv([
+                            'csv' => $get('csv'),
+                            'csv_contents' => $get('csv_contents'),
+                        ]));
+                        $set('csv', null);
+                        $set('csv_contents', $csv);
+                        $livewire->reviewImport($csv);
+                    }),
+                Step::make(__('capell-url-manager::action.review_import'))
+                    ->schema([
+                        TextEntry::make('import_review')
+                            ->label(__('capell-url-manager::action.review_import'))
+                            ->state(fn (RedirectRulesPage $livewire): string => self::importReviewSummary($livewire))
+                            ->listWithLineBreaks(),
+                        TextEntry::make('import_errors')
+                            ->label(__('capell-url-manager::generic.needs_attention'))
+                            ->state(fn (RedirectRulesPage $livewire): array => $livewire->importReview()->errors ?? [])
+                            ->listWithLineBreaks(),
+                        TextEntry::make('import_rows')
+                            ->label(__('capell-url-manager::table.route'))
+                            ->state(fn (RedirectRulesPage $livewire): array => array_map(
+                                static fn (PlannedRedirectImportRowData $row): string => __('capell-url-manager::generic.import_row', [
+                                    'row' => $row->rowNumber,
+                                    'source' => $row->sourceUrl,
+                                    'target' => $row->targetUrl,
+                                    'code' => $row->statusCode,
+                                ]),
+                                $livewire->importReview()->rows ?? [],
+                            ))
+                            ->listWithLineBreaks(),
+                        TextEntry::make('resolve_help')
+                            ->hiddenLabel()
+                            ->state(__('capell-url-manager::generic.import_resolve_help')),
+                    ])
+                    ->afterValidation(fn (RedirectRulesPage $livewire): RedirectImportPlanData => $livewire->assertImportReady()),
+                Step::make(__('capell-url-manager::action.apply_import'))
+                    ->schema([
+                        TextEntry::make('apply_summary')
+                            ->label(__('capell-url-manager::action.apply_reviewed_import'))
+                            ->state(fn (RedirectRulesPage $livewire): string => self::importReviewSummary($livewire)),
+                    ]),
+            ])
+            ->action(function (array $data, RedirectRulesPage $livewire): void {
+                $receipt = $livewire->applyImport(is_string($data['csv_contents'] ?? null) ? $data['csv_contents'] : '');
+                Notification::make()
+                    ->status($receipt->runtimeCacheInvalidationPending ? 'warning' : 'success')
+                    ->title(__('capell-url-manager::action.redirect_imported', ['imported' => $receipt->imported(), 'skipped' => 0]))
+                    ->body($receipt->runtimeCacheInvalidationPending ? (string) __('capell-url-manager::action.redirect_import_cache_pending') : null)
+                    ->send();
+            });
+    }
+
+    private static function importReviewSummary(RedirectRulesPage $livewire): string
+    {
+        $plan = $livewire->importReview();
+
+        return __('capell-url-manager::generic.import_summary', [
+            'create' => count($plan->createRowNumbers ?? []),
+            'update' => count($plan->updateRowNumbers ?? []),
+            'attention' => count($plan->invalidRowNumbers ?? []),
+        ]);
     }
 
     /**

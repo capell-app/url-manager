@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'create_redirect' => 'Create redirect',
+    'create_redirect' => 'Add redirect',
     'edit_redirect' => 'Edit redirect',
     'activate_redirect' => 'Activate redirect',
     'activate_redirects' => 'Activate redirects',
@@ -27,4 +27,10 @@ return [
     'redirect_imported' => ':imported redirects imported. :skipped rows skipped.',
     'redirect_import_previewed' => ':valid rows are ready to import. :invalid rows need attention.',
     'redirect_import_cache_pending' => 'The redirects were committed, but runtime cache invalidation is pending and should be retried.',
+    'import_export' => 'Import and export',
+    'upload_import' => 'Upload',
+    'review_import' => 'Review and resolve',
+    'apply_import' => 'Apply',
+    'apply_reviewed_import' => 'Apply reviewed import',
+    'retry_import_cache' => 'Retry cache refresh',
 ];

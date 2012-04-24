@@ -28,4 +28,5 @@ return [
     'import_plan_stale' => 'Redirect rules changed after the import plan was built. Build a fresh plan before applying it.',
     'redirect_graph_ambient_transaction' => 'Redirect rules cannot be changed inside an existing database transaction.',
     'import_scope_not_found' => 'The :field scope ID :id must identify an existing record.',
+    'import_review_required' => 'Review a non-empty CSV and resolve every row needing attention before applying.',
 ];

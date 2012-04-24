@@ -242,9 +242,9 @@ it('configures the redirect rules table with import export and lifecycle actions
         ->toBe([
             'create',
             'importRedirectRules',
-            'previewRedirectImport',
             'exportRedirectRules',
             'downloadRedirectImportTemplate',
+            'retryImportCacheInvalidation',
         ])
         ->and(urlManagerTableActionNames($table->getToolbarActions()))
         ->toBe(['activateRedirectRules', 'disableRedirectRules', 'deleteRedirectRules'])

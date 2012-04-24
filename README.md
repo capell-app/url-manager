@@ -60,21 +60,146 @@ Required evidence comes from installed application surfaces or asserted runtime 
 
 ## Technical Shape
 
-- Service providers: `Capell\UrlManager\Providers\UrlManagerServiceProvider`.
-- Config files: `packages/url-manager/config/capell-url-manager.php`.
-- Migrations: `packages/url-manager/database/migrations/2026_05_31_000001_create_url_manager_redirect_rules_table.php`, `packages/url-manager/database/migrations/2026_05_31_000002_create_url_manager_redirect_hits_table.php`, `packages/url-manager/database/migrations/2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`, `packages/url-manager/database/migrations/2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`, `packages/url-manager/database/migrations/2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`.
-- Models: `NotFoundOpportunity`, `RedirectHit`, `RedirectRule`.
-- Filament classes: `NotFoundOpportunitiesPage`, `RedirectRulesPage`, `RedirectRuleForm`, `NotFoundOpportunitiesTable`, `RedirectRulesTable`.
-- Listeners: `RecordRedirectForChangedPageUrl`.
-- Actions: `ApplyRedirectImportPlanAction`, `AuditRedirectRuleScopeKeyMigrationAction`, `BindRedirectRulesCsvUploadAction`, `BuildCanonicalUrlAction`, `BuildNotFoundRedirectSuggestionsAction`, `BuildRedirectImportPayloadDigestAction`, `BuildRedirectImportPlanAction`, `BuildRedirectImportRuleFingerprintAction`, `BuildRedirectRulesCsvAction`, `BuildRedirectRulesCsvTemplateAction`, `ConvertNotFoundOpportunityToRedirectAction`, `DeleteRedirectRuleAction`, `and 20 more`.
-- Data objects: `ChangedUrlRedirectData`, `ConvertNotFoundOpportunityData`, `NotFoundOpportunityData`, `PlannedRedirectImportRowData`, `PreparedRedirectRuleData`, `RedirectImportPlanData`, `RedirectImportReceiptData`, `RedirectImportResultData`, `RedirectImportRowData`, `RedirectImportSourceData`, `RedirectResolutionData`, `RedirectRuleData`, `and 2 more`.
-- Command signatures: `url-manager:prune-hits`.
-- Manifest action API: `applyRedirectImportPlan: Capell\UrlManager\Actions\ApplyRedirectImportPlanAction`, `auditRedirectRuleScopeKeyMigration: Capell\UrlManager\Actions\AuditRedirectRuleScopeKeyMigrationAction`, `buildCanonicalUrl: Capell\UrlManager\Actions\BuildCanonicalUrlAction`, `buildNotFoundRedirectSuggestions: Capell\UrlManager\Actions\BuildNotFoundRedirectSuggestionsAction`, `buildRedirectImportPlan: Capell\UrlManager\Actions\BuildRedirectImportPlanAction`, `buildRedirectRulesCsv: Capell\UrlManager\Actions\BuildRedirectRulesCsvAction`, `buildRedirectRulesCsvTemplate: Capell\UrlManager\Actions\BuildRedirectRulesCsvTemplateAction`, `convertNotFoundOpportunityToRedirect: Capell\UrlManager\Actions\ConvertNotFoundOpportunityToRedirectAction`, `exportRedirectRules: Capell\UrlManager\Actions\ExportRedirectRulesAction`, `importRedirectRules: Capell\UrlManager\Actions\ImportRedirectRulesAction`, `importSeoSuiteBrokenLinks: Capell\UrlManager\Actions\ImportSeoSuiteBrokenLinksAction`, `previewRedirectRulesImport: Capell\UrlManager\Actions\PreviewRedirectRulesImportAction`, `and 10 more`.
-- Scheduled commands: `url-manager:prune-hits (daily; package registered)`.
-- Console command classes: `PruneRedirectHitsCommand`.
-- Manifest contributions: `admin-page: Capell\UrlManager\Manifest\NotFoundOpportunitiesPageContribution`, `admin-page: Capell\UrlManager\Manifest\RedirectRulesPageContribution`, `console-command: Capell\UrlManager\Manifest\UrlManagerConsoleCommandsContribution`, `health-check: Capell\UrlManager\Manifest\UrlManagerHealthContribution`, `model: Capell\UrlManager\Manifest\UrlManagerModelsContribution`, `scheduled-job: Capell\UrlManager\Manifest\UrlManagerRetentionScheduleContribution`.
-- Health checks: `Capell\UrlManager\Health\UrlManagerHealthCheck`.
-- Cache tags: `url-manager`.
+### Service providers
+
+- `Capell\UrlManager\Providers\UrlManagerServiceProvider`
+
+### Config files
+
+- `packages/url-manager/config/capell-url-manager.php`
+
+### Migrations
+
+- `packages/url-manager/database/migrations/2026_05_31_000001_create_url_manager_redirect_rules_table.php`
+- `packages/url-manager/database/migrations/2026_05_31_000002_create_url_manager_redirect_hits_table.php`
+- `packages/url-manager/database/migrations/2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`
+- `packages/url-manager/database/migrations/2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`
+- `packages/url-manager/database/migrations/2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`
+
+### Models
+
+- `NotFoundOpportunity`
+- `RedirectHit`
+- `RedirectRule`
+
+### Filament classes
+
+- `NotFoundOpportunitiesPage`
+- `RedirectRulesPage`
+- `RedirectRuleForm`
+- `NotFoundOpportunitiesTable`
+- `RedirectRulesTable`
+
+### Listeners
+
+- `RecordRedirectForChangedPageUrl`
+
+### Actions
+
+- `ApplyRedirectImportPlanAction`
+- `AuditRedirectRuleScopeKeyMigrationAction`
+- `BindRedirectRulesCsvUploadAction`
+- `BuildCanonicalUrlAction`
+- `BuildNotFoundRedirectSuggestionsAction`
+- `BuildRedirectImportPayloadDigestAction`
+- `BuildRedirectImportPlanAction`
+- `BuildRedirectImportRuleFingerprintAction`
+- `BuildRedirectRulesCsvAction`
+- `BuildRedirectRulesCsvTemplateAction`
+- `ConvertNotFoundOpportunityToRedirectAction`
+- `DeleteRedirectRuleAction`
+- `ExportRedirectRulesAction`
+- `ImportRedirectRulesAction`
+- `ImportSeoSuiteBrokenLinksAction`
+- `InvalidateRedirectRuleRuntimeCacheAction`
+- `NormalizeManagedUrlAction`
+- `ParseRedirectRulesCsvAction`
+- `PrepareRedirectRuleDataAction`
+- `PreviewRedirectRulesImportAction`
+- `PruneNotFoundOpportunitiesAction`
+- `PruneRedirectHitsAction`
+- `RecordChangedUrlRedirectAction`
+- `RecordNotFoundOpportunityAction`
+- `RecordRedirectHitAction`
+- `ResolveRedirectRuleAction`
+- `ResolveRedirectRulesCsvContentsAction`
+- `RetryRedirectImportCacheInvalidationAction`
+- `SetNotFoundOpportunityStatusAction`
+- `SetRedirectRuleStatusAction`
+- `UpdateRedirectRuleAction`
+- `UpsertRedirectRuleAction`
+
+### Data objects
+
+- `ChangedUrlRedirectData`
+- `ConvertNotFoundOpportunityData`
+- `NotFoundOpportunityData`
+- `PlannedRedirectImportRowData`
+- `PreparedRedirectRuleData`
+- `RedirectImportPlanData`
+- `RedirectImportReceiptData`
+- `RedirectImportResultData`
+- `RedirectImportRowData`
+- `RedirectImportSourceData`
+- `RedirectResolutionData`
+- `RedirectRuleData`
+- `RedirectScopeKeyConflictData`
+- `RedirectScopeKeyMigrationAuditData`
+
+### Command signatures
+
+- `url-manager:prune-hits`
+
+### Manifest action API
+
+- `applyRedirectImportPlan: Capell\UrlManager\Actions\ApplyRedirectImportPlanAction`
+- `auditRedirectRuleScopeKeyMigration: Capell\UrlManager\Actions\AuditRedirectRuleScopeKeyMigrationAction`
+- `buildCanonicalUrl: Capell\UrlManager\Actions\BuildCanonicalUrlAction`
+- `buildNotFoundRedirectSuggestions: Capell\UrlManager\Actions\BuildNotFoundRedirectSuggestionsAction`
+- `buildRedirectImportPlan: Capell\UrlManager\Actions\BuildRedirectImportPlanAction`
+- `buildRedirectRulesCsv: Capell\UrlManager\Actions\BuildRedirectRulesCsvAction`
+- `buildRedirectRulesCsvTemplate: Capell\UrlManager\Actions\BuildRedirectRulesCsvTemplateAction`
+- `convertNotFoundOpportunityToRedirect: Capell\UrlManager\Actions\ConvertNotFoundOpportunityToRedirectAction`
+- `exportRedirectRules: Capell\UrlManager\Actions\ExportRedirectRulesAction`
+- `importRedirectRules: Capell\UrlManager\Actions\ImportRedirectRulesAction`
+- `importSeoSuiteBrokenLinks: Capell\UrlManager\Actions\ImportSeoSuiteBrokenLinksAction`
+- `previewRedirectRulesImport: Capell\UrlManager\Actions\PreviewRedirectRulesImportAction`
+- `pruneNotFoundOpportunities: Capell\UrlManager\Actions\PruneNotFoundOpportunitiesAction`
+- `pruneRedirectHits: Capell\UrlManager\Actions\PruneRedirectHitsAction`
+- `recordChangedUrlRedirect: Capell\UrlManager\Actions\RecordChangedUrlRedirectAction`
+- `recordNotFoundOpportunity: Capell\UrlManager\Actions\RecordNotFoundOpportunityAction`
+- `recordRedirectHit: Capell\UrlManager\Actions\RecordRedirectHitAction`
+- `resolveRedirectRule: Capell\UrlManager\Actions\ResolveRedirectRuleAction`
+- `retryRedirectImportCacheInvalidation: Capell\UrlManager\Actions\RetryRedirectImportCacheInvalidationAction`
+- `setNotFoundOpportunityStatus: Capell\UrlManager\Actions\SetNotFoundOpportunityStatusAction`
+- `setRedirectRuleStatus: Capell\UrlManager\Actions\SetRedirectRuleStatusAction`
+- `upsertRedirectRule: Capell\UrlManager\Actions\UpsertRedirectRuleAction`
+
+### Scheduled commands
+
+- `url-manager:prune-hits (daily; package registered)`
+
+### Console command classes
+
+- `PruneRedirectHitsCommand`
+
+### Manifest contributions
+
+- `admin-page: Capell\UrlManager\Manifest\NotFoundOpportunitiesPageContribution`
+- `admin-page: Capell\UrlManager\Manifest\RedirectRulesPageContribution`
+- `console-command: Capell\UrlManager\Manifest\UrlManagerConsoleCommandsContribution`
+- `health-check: Capell\UrlManager\Manifest\UrlManagerHealthContribution`
+- `model: Capell\UrlManager\Manifest\UrlManagerModelsContribution`
+- `scheduled-job: Capell\UrlManager\Manifest\UrlManagerRetentionScheduleContribution`
+
+### Health checks
+
+- `Capell\UrlManager\Health\UrlManagerHealthCheck`
+
+### Cache tags
+
+- `url-manager`
+
 
 ## Data Model
 
@@ -120,8 +245,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 ## Quick Start
 
 1. Install the package: `composer require capell-app/url-manager`.
-2. Run the required setup: `php artisan migrate`.
-3. Open the package admin surface at `/url-manager/redirects` and confirm URL Manager is available.
+2. Open the package admin surface at `/url-manager/redirects` and confirm URL Manager is available.
 
 ## Next Steps
 

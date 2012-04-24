@@ -4,6 +4,10 @@ All notable changes to `capell-app/url-manager` will be documented in this file.
 
 ## Unreleased
 
+- Lead redirect creation with permanent move, temporary move and gone outcomes, with advanced controls disclosed separately.
+- Group CSV tools and require one upload, review, resolve and explicit apply journey using the existing typed import plan and digest.
+- Retain site/language scope when editing, simplify the default table, and expose cache-refresh retry after a committed import.
+
 ### 2026-06-04
 
 - Added URL Manager configuration for redirect status codes, absolute target host allowlists, regex limits, hit retention, 404 capture, and canonical URL policy.

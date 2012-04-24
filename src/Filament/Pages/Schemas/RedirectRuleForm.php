@@ -8,6 +8,7 @@ use BackedEnum;
 use Capell\UrlManager\Actions\PrepareRedirectRuleDataAction;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
+use Capell\UrlManager\Enums\RedirectOutcome;
 use Capell\UrlManager\Enums\RedirectRuleStatus;
 use Capell\UrlManager\Enums\RedirectStatusCode;
 use Closure;
@@ -15,7 +16,9 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use InvalidArgumentException;
 
@@ -44,9 +47,25 @@ final class RedirectRuleForm
                         },
                     ])
                     ->columnSpanFull(),
+                Select::make('outcome')
+                    ->label(__('capell-url-manager::table.outcome'))
+                    ->options(RedirectOutcome::class)
+                    ->default(RedirectOutcome::PermanentMove->value)
+                    ->afterStateHydrated(function (Select $component, Get $get): void {
+                        $component->state(RedirectOutcome::forStatusCode(self::nullableInt($get('status_code')) ?? 301)->value);
+                    })
+                    ->live()
+                    ->afterStateUpdated(function (RedirectOutcome|string|null $state, Set $set): void {
+                        $outcome = $state instanceof RedirectOutcome ? $state : (RedirectOutcome::tryFrom($state ?? '') ?? RedirectOutcome::PermanentMove);
+                        $set('status_code', $outcome->defaultStatusCode());
+                    })
+                    ->dehydrated(false)
+                    ->required()
+                    ->columnSpanFull(),
                 TextInput::make('target_url')
                     ->label(__('capell-url-manager::table.target_url'))
                     ->required(fn (Get $get): bool => self::nullableInt($get('status_code')) !== 410)
+                    ->visible(fn (Get $get): bool => self::nullableInt($get('status_code')) !== 410)
                     ->maxLength(2048)
                     ->rules([
                         fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
@@ -58,35 +77,45 @@ final class RedirectRuleForm
                         },
                     ])
                     ->columnSpanFull(),
-                Select::make('status_code')
-                    ->label(__('capell-url-manager::table.status_code'))
-                    ->options(RedirectStatusCode::class)
-                    ->default(RedirectStatusCode::MovedPermanently->value)
-                    ->required(),
-                Select::make('match_type')
-                    ->label(__('capell-url-manager::table.match_type'))
-                    ->options(RedirectMatchType::class)
-                    ->default(RedirectMatchType::Exact->value)
-                    ->required(),
-                Select::make('status')
-                    ->label(__('capell-url-manager::table.status'))
-                    ->options(RedirectRuleStatus::class)
-                    ->default(RedirectRuleStatus::Active->value)
-                    ->required(),
-                TextInput::make('priority')
-                    ->label(__('capell-url-manager::table.priority'))
-                    ->integer()
-                    ->default(0)
-                    ->minValue(-1000)
-                    ->maxValue(1000)
-                    ->helperText(__('capell-url-manager::generic.priority_help')),
-                Toggle::make('preserve_query')
-                    ->label(__('capell-url-manager::table.preserve_query'))
-                    ->default(true),
-                Textarea::make('notes')
-                    ->label(__('capell-url-manager::table.notes'))
-                    ->rows(3)
-                    ->columnSpanFull(),
+                Section::make(__('capell-url-manager::generic.advanced'))
+                    ->collapsed()
+                    ->columns(['default' => 1, 'lg' => 2])
+                    ->columnSpanFull()
+                    ->schema([
+                        Select::make('status_code')
+                            ->label(__('capell-url-manager::table.status_code'))
+                            ->options(RedirectStatusCode::class)
+                            ->default(RedirectStatusCode::MovedPermanently->value)
+                            ->live()
+                            ->afterStateUpdated(function (mixed $state, Set $set): void {
+                                $set('outcome', RedirectOutcome::forStatusCode(self::nullableInt($state) ?? 301)->value);
+                            })
+                            ->required(),
+                        Select::make('match_type')
+                            ->label(__('capell-url-manager::table.match_type'))
+                            ->options(RedirectMatchType::class)
+                            ->default(RedirectMatchType::Exact->value)
+                            ->required(),
+                        Select::make('status')
+                            ->label(__('capell-url-manager::table.status'))
+                            ->options(RedirectRuleStatus::class)
+                            ->default(RedirectRuleStatus::Active->value)
+                            ->required(),
+                        TextInput::make('priority')
+                            ->label(__('capell-url-manager::table.priority'))
+                            ->integer()
+                            ->default(0)
+                            ->minValue(-1000)
+                            ->maxValue(1000)
+                            ->helperText(__('capell-url-manager::generic.priority_help')),
+                        Toggle::make('preserve_query')
+                            ->label(__('capell-url-manager::table.preserve_query'))
+                            ->default(true),
+                        Textarea::make('notes')
+                            ->label(__('capell-url-manager::table.notes'))
+                            ->rows(3)
+                            ->columnSpanFull(),
+                    ]),
             ]);
     }
 

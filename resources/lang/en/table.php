@@ -17,4 +17,7 @@ return [
     'status_code' => 'Status code',
     'suggested_target_url' => 'Suggested target',
     'target_url' => 'Target URL',
+    'outcome' => 'Outcome',
+    'route' => 'Route',
+    'activity' => 'Activity',
 ];
