@@ -251,6 +251,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 
 - [Package docs](docs/README.md)
 - [Overview](docs/overview.md)
+- [Worked extension examples](docs/extension-contracts.md)
 - [Admin guide](docs/admin-guide.md)
 - Configuration files: [`config/capell-url-manager.php`](config/capell-url-manager.php).
 - [Troubleshooting](#troubleshooting)

@@ -33,14 +33,13 @@ Open **Advanced** to choose an exact status code (301, 302, 307, 308 or 410), pr
 4. Continue to **Apply** and select **Apply reviewed import**. Updates replace the existing matching rules. A changed CSV or competing rule invalidates the review, so review again before applying.
 5. If the rules were imported but cache refresh is pending, use **Retry cache refresh** on the redirects list. This retries only cache invalidation, without importing the rows again.
 
-For a small migration, start with this three-row CSV:
+For a small migration, start with these three rows beneath the template headings:
 
-```csv
-source_url,target_url,status_code,match_type,preserve_query
-/old-pricing,/pricing,301,exact,true
-/legacy-docs/,/docs/,308,prefix,true
-/retired-campaign,,410,exact,false
-```
+| source_url          | target_url | status_code | match_type | preserve_query |
+| ------------------- | ---------- | ----------- | ---------- | -------------- |
+| `/old-pricing`      | `/pricing` | `301`       | `exact`    | `true`         |
+| `/legacy-docs/`     | `/docs/`   | `308`       | `prefix`   | `true`         |
+| `/retired-campaign` |            | `410`       | `exact`    | `false`        |
 
 The final row intentionally has no target because HTTP 410 marks the old campaign as permanently gone.
 
