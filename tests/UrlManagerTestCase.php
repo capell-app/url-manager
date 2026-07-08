@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Tests;
 
+use Aimeos\Nestedset\NestedSetServiceProvider;
+use Capell\Core\Macros\BlueprintMacros;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
-use Illuminate\Support\Facades\Schema;
 use Orchestra\Testbench\TestCase;
 use Override;
 
@@ -30,46 +30,27 @@ class UrlManagerTestCase extends TestCase
     #[Override]
     protected function getPackageProviders(mixed $app): array
     {
-        return [];
+        return [
+            NestedSetServiceProvider::class,
+        ];
     }
 
     #[Override]
     protected function defineEnvironment(mixed $app): void
     {
+        /** @var array<string, mixed> $permissionConfig */
+        $permissionConfig = require dirname(__DIR__, 3) . '/vendor/spatie/laravel-permission/config/permission.php';
+
         Config::set('database.default', 'sqlite');
         Config::set('database.connections.sqlite.database', ':memory:');
         Config::set('database.connections.sqlite.url');
+        Config::set('permission', $permissionConfig);
+        Blueprint::mixin(new BlueprintMacros);
     }
 
     #[Override]
     protected function defineDatabaseMigrations(): void
     {
-        Schema::create('users', function (Blueprint $table): void {
-            $table->id();
-        });
-
-        Schema::create('sites', function (Blueprint $table): void {
-            $table->id();
-        });
-
-        Schema::create('languages', function (Blueprint $table): void {
-            $table->id();
-        });
-
-        DB::table('users')->insert([
-            ['id' => 30],
-        ]);
-        DB::table('sites')->insert([
-            ['id' => 1],
-            ['id' => 10],
-            ['id' => 12],
-        ]);
-        DB::table('languages')->insert([
-            ['id' => 1],
-            ['id' => 2],
-            ['id' => 20],
-        ]);
-
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
     }
 }
