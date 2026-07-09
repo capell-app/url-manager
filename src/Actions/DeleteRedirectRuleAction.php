@@ -14,5 +14,7 @@ final class DeleteRedirectRuleAction
     public function handle(RedirectRule $redirectRule): void
     {
         $redirectRule->delete();
+
+        InvalidateRedirectRuleRuntimeCacheAction::run();
     }
 }

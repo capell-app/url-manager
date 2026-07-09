@@ -11,6 +11,7 @@ return [
         'allow_app_url_host' => true,
         'max_chain_depth' => 10,
         'regex' => [
+            'cache_ttl_seconds' => 300,
             'max_pattern_length' => 512,
             'max_rules_checked' => 100,
         ],

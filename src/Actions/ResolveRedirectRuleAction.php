@@ -11,6 +11,8 @@ use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Support\Redirects\RedirectTargetHostGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -110,16 +112,41 @@ final class ResolveRedirectRuleAction
 
     private function findRegexRule(string $sourceUrl, ?int $siteId, ?int $languageId, ?int $statusCode): ?RedirectRule
     {
-        /** @var RedirectRule|null $redirectRule */
-        $redirectRule = $this->baseRuleQuery($siteId, $languageId, $statusCode)
-            ->where('match_type', RedirectMatchType::Regex->value)
-            ->orderByDesc('priority')
-            ->orderBy('id')
-            ->limit(max(1, (int) config('capell-url-manager.redirects.regex.max_rules_checked', 100)))
-            ->get()
+        return $this->regexRuleCandidates($siteId, $languageId, $statusCode)
             ->first(fn (RedirectRule $candidateRule): bool => @preg_match($candidateRule->source_url, $sourceUrl) === 1);
+    }
 
-        return $redirectRule;
+    /**
+     * @return Collection<int, RedirectRule>
+     */
+    private function regexRuleCandidates(?int $siteId, ?int $languageId, ?int $statusCode): Collection
+    {
+        $version = Cache::rememberForever(
+            InvalidateRedirectRuleRuntimeCacheAction::VERSION_KEY,
+            static fn (): string => 'initial',
+        );
+        $cacheKey = implode(':', [
+            'capell-url-manager.redirects.regex-rules',
+            is_string($version) ? $version : 'initial',
+            $siteId ?? 'global',
+            $languageId ?? 'global',
+            $statusCode ?? 'any',
+        ]);
+        $ttlSeconds = max(1, (int) config('capell-url-manager.redirects.regex.cache_ttl_seconds', 300));
+
+        /** @var Collection<int, RedirectRule> $rules */
+        $rules = Cache::remember(
+            $cacheKey,
+            now()->addSeconds($ttlSeconds),
+            fn (): Collection => $this->baseRuleQuery($siteId, $languageId, $statusCode)
+                ->where('match_type', RedirectMatchType::Regex->value)
+                ->orderByDesc('priority')
+                ->orderBy('id')
+                ->limit(max(1, (int) config('capell-url-manager.redirects.regex.max_rules_checked', 100)))
+                ->get(),
+        );
+
+        return $rules;
     }
 
     /**

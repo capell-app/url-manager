@@ -40,6 +40,8 @@ final class UpsertRedirectRuleAction
             ],
         );
 
+        InvalidateRedirectRuleRuntimeCacheAction::run();
+
         return $redirectRule;
     }
 

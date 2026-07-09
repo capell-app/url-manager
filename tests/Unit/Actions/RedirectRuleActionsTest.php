@@ -18,6 +18,7 @@ use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
 use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
+use Illuminate\Support\Facades\DB;
 
 it('upserts and resolves an exact redirect rule with hit tracking', function (): void {
     config(['capell-url-manager.hit_recording.defer' => false]);
@@ -167,6 +168,34 @@ it('rejects invalid or overlong regex redirect sources before saving', function 
         matchType: RedirectMatchType::Regex,
     ));
 })->throws(InvalidArgumentException::class, 'Regex redirect sources may not be longer than 8 characters.');
+
+it('caches regex redirect candidates and invalidates them after rule writes', function (): void {
+    $redirectRule = UpsertRedirectRuleAction::run(new RedirectRuleData(
+        sourceUrl: '#^/legacy/(.*)$#',
+        targetUrl: '/current/$1',
+        matchType: RedirectMatchType::Regex,
+    ));
+
+    $firstResolution = ResolveRedirectRuleAction::run('/legacy/first', recordHit: false);
+
+    DB::table($redirectRule->getTable())
+        ->where('id', $redirectRule->getKey())
+        ->update(['target_url' => '/stale/$1']);
+
+    $cachedResolution = ResolveRedirectRuleAction::run('/legacy/cached', recordHit: false);
+
+    UpdateRedirectRuleAction::run($redirectRule->freshOrFail(), new RedirectRuleData(
+        sourceUrl: '#^/legacy/(.*)$#',
+        targetUrl: '/fresh/$1',
+        matchType: RedirectMatchType::Regex,
+    ));
+
+    $freshResolution = ResolveRedirectRuleAction::run('/legacy/fresh', recordHit: false);
+
+    expect($firstResolution?->targetUrl)->toBe('/current/first')
+        ->and($cachedResolution?->targetUrl)->toBe('/current/cached')
+        ->and($freshResolution?->targetUrl)->toBe('/fresh/fresh');
+});
 
 it('rejects exact redirect loops before saving', function (): void {
     UpsertRedirectRuleAction::run(new RedirectRuleData(

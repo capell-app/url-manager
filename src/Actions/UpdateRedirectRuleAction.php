@@ -31,6 +31,8 @@ final class UpdateRedirectRuleAction
             'notes' => $data->notes,
         ])->save();
 
+        InvalidateRedirectRuleRuntimeCacheAction::run();
+
         return $redirectRule;
     }
 
