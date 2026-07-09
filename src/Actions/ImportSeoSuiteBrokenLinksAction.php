@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Actions;
 
-use Capell\SeoSuite\Models\BrokenLink;
 use Capell\UrlManager\Data\NotFoundOpportunityData;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
@@ -14,7 +13,7 @@ final class ImportSeoSuiteBrokenLinksAction
 {
     use AsAction;
 
-    private const string BROKEN_LINK_MODEL = BrokenLink::class;
+    private const string BROKEN_LINK_MODEL = 'Capell\\SeoSuite\\Models\\BrokenLink';
 
     public function handle(?int $siteId = null, ?int $languageId = null, int $limit = 500): int
     {
