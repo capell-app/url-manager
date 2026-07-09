@@ -9,7 +9,9 @@ use Capell\Core\Macros\BlueprintMacros;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Schema;
 use Orchestra\Testbench\TestCase;
 use Override;
 

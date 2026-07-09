@@ -184,7 +184,7 @@ it('caches regex redirect candidates and invalidates them after rule writes', fu
 
     $cachedResolution = ResolveRedirectRuleAction::run('/legacy/cached', recordHit: false);
 
-    UpdateRedirectRuleAction::run($redirectRule->freshOrFail(), new RedirectRuleData(
+    UpdateRedirectRuleAction::run($redirectRule, new RedirectRuleData(
         sourceUrl: '#^/legacy/(.*)$#',
         targetUrl: '/fresh/$1',
         matchType: RedirectMatchType::Regex,
