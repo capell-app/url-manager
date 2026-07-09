@@ -193,6 +193,12 @@ final class ResolveRedirectRuleAction
         ?string $ipAddress,
     ): void {
         $record = static function () use ($redirectRule, $sourceUrl, $refererUrl, $userAgent, $ipAddress): void {
+            if ((bool) config('capell-url-manager.hit_recording.queue', false)) {
+                RecordRedirectHitAction::dispatch($redirectRule, $sourceUrl, $refererUrl, $userAgent, $ipAddress);
+
+                return;
+            }
+
             RecordRedirectHitAction::run($redirectRule, $sourceUrl, $refererUrl, $userAgent, $ipAddress);
         };
 

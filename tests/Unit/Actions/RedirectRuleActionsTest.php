@@ -19,6 +19,7 @@ use Capell\UrlManager\Enums\RedirectMatchType;
 use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 
 it('upserts and resolves an exact redirect rule with hit tracking', function (): void {
     config(['capell-url-manager.hit_recording.defer' => false]);
@@ -243,6 +244,25 @@ it('defers public hit writes until application termination by default', function
 
     expect(RedirectHit::query()->count())->toBe(1)
         ->and($redirectRule->fresh()?->hit_count)->toBe(1);
+});
+
+it('can queue public hit writes after application termination', function (): void {
+    Queue::fake();
+    config([
+        'capell-url-manager.hit_recording.defer' => true,
+        'capell-url-manager.hit_recording.queue' => true,
+    ]);
+
+    $redirectRule = UpsertRedirectRuleAction::run(new RedirectRuleData(
+        sourceUrl: '/queued',
+        targetUrl: '/target',
+    ));
+
+    ResolveRedirectRuleAction::run('/queued');
+    app()->terminate();
+
+    RecordRedirectHitAction::assertPushed(callback: static fn (RecordRedirectHitAction $action, array $parameters): bool => $parameters[0]->is($redirectRule) && $parameters[1] === '/queued');
+    expect(RedirectHit::query()->count())->toBe(0);
 });
 
 it('prunes redirect hit rows older than the configured retention window', function (): void {

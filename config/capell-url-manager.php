@@ -20,6 +20,7 @@ return [
 
     'hit_recording' => [
         'defer' => true,
+        'queue' => false,
         'retention_days' => 365,
     ],
 
