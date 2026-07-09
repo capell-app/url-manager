@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Capell\UrlManager\Actions\BuildCanonicalUrlAction;
 use Capell\UrlManager\Actions\ExportRedirectRulesAction;
 use Capell\UrlManager\Actions\ImportRedirectRulesAction;
+use Capell\UrlManager\Actions\ParseRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\PreviewRedirectRulesImportAction;
 use Capell\UrlManager\Actions\PruneRedirectHitsAction;
 use Capell\UrlManager\Actions\RecordChangedUrlRedirectAction;
@@ -279,6 +280,35 @@ it('imports valid redirect rows and reports invalid rows', function (): void {
         ->and($export[1]['source_url'])->toBe('/removed')
         ->and($export[1]['target_url'])->toBe('')
         ->and($export[1]['status_code'])->toBe(410);
+});
+
+it('parses malformed redirect csv rows and imports only safe valid rows', function (): void {
+    $csv = implode("\n", [
+        'source_url,target_url,status_code,match_type,,notes',
+        '/legacy,/current,301,exact,ignored,Valid row',
+        '/missing-target,,301,exact,ignored,Missing target',
+        '/bad-match,/target,301,not-a-match-type,ignored,Bad match type',
+        ',/missing-source,301,exact,ignored,Missing source',
+    ]);
+
+    $rows = ParseRedirectRulesCsvAction::run($csv);
+    $preview = PreviewRedirectRulesImportAction::run($rows);
+    $import = ImportRedirectRulesAction::run($rows);
+
+    expect($rows)->toHaveCount(4)
+        ->and($rows[0])->toBe([
+            'source_url' => '/legacy',
+            'target_url' => '/current',
+            'status_code' => '301',
+            'match_type' => 'exact',
+            'notes' => 'Valid row',
+        ])
+        ->and($preview->imported)->toBe(1)
+        ->and($preview->skipped)->toBe(3)
+        ->and($preview->errors)->toHaveCount(3)
+        ->and($import->imported)->toBe(1)
+        ->and($import->skipped)->toBe(3)
+        ->and(RedirectRule::query()->pluck('source_url')->all())->toBe(['/legacy']);
 });
 
 it('previews redirect imports with the same safety policy as import', function (): void {
