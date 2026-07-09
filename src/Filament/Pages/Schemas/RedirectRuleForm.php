@@ -8,6 +8,7 @@ use Capell\UrlManager\Actions\PrepareRedirectRuleDataAction;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
 use Capell\UrlManager\Enums\RedirectRuleStatus;
+use Capell\UrlManager\Enums\RedirectStatusCode;
 use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -58,14 +59,8 @@ final class RedirectRuleForm
                     ->columnSpanFull(),
                 Select::make('status_code')
                     ->label(__('capell-url-manager::table.status_code'))
-                    ->options([
-                        301 => '301',
-                        302 => '302',
-                        307 => '307',
-                        308 => '308',
-                        410 => '410',
-                    ])
-                    ->default(301)
+                    ->options(RedirectStatusCode::class)
+                    ->default(RedirectStatusCode::MovedPermanently->value)
                     ->required(),
                 Select::make('match_type')
                     ->label(__('capell-url-manager::table.match_type'))
