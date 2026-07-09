@@ -64,6 +64,64 @@
             "screenshotPath": "packages/url-manager/docs/screenshots/redirect-health-snapshot-output.png",
             "useCase": "An operator verifies URL Manager is installed, tracking redirect health, and ready for SEO remediation work.",
             "darkScreenshotPath": "packages/url-manager/docs/screenshots/redirect-health-snapshot-output-dark.png"
+        },
+        {
+            "id": "not-found-opportunities-table",
+            "title": "Not-found opportunities table.",
+            "package": "url-manager",
+            "surface": "admin",
+            "targetType": "admin-page",
+            "target": "NotFoundOpportunitiesPage",
+            "url": "/url-manager/not-found-opportunities",
+            "waitFor": "table",
+            "required": false,
+            "notes": "Seed recent 404 opportunities with request counts, referrers, suggested targets, and ignored/resolved statuses.",
+            "screenshotPath": "packages/url-manager/docs/screenshots/not-found-opportunities-table.png",
+            "useCase": "An SEO manager triages recurring 404 URLs and decides which ones should become redirects.",
+            "darkScreenshotPath": "packages/url-manager/docs/screenshots/not-found-opportunities-table-dark.png"
+        },
+        {
+            "id": "convert-not-found-opportunity-action",
+            "title": "Convert 404 opportunity to redirect action.",
+            "package": "url-manager",
+            "surface": "admin",
+            "targetType": "admin-page-action",
+            "target": "NotFoundOpportunitiesPage/convertToRedirect",
+            "url": "/url-manager/not-found-opportunities",
+            "waitFor": "table",
+            "required": false,
+            "notes": "Open the convert action on a seeded not-found opportunity with a suggested canonical target.",
+            "screenshotPath": "packages/url-manager/docs/screenshots/convert-not-found-opportunity-action.png",
+            "useCase": "An editor turns a high-volume missing URL into a managed redirect from the 404 queue.",
+            "darkScreenshotPath": "packages/url-manager/docs/screenshots/convert-not-found-opportunity-action-dark.png"
+        },
+        {
+            "id": "redirect-conflict-validation-error",
+            "title": "Redirect conflict validation error.",
+            "package": "url-manager",
+            "surface": "admin",
+            "targetType": "admin-action-modal",
+            "target": "RedirectRulesPage/createRedirect",
+            "url": "/url-manager/redirects",
+            "waitFor": "form",
+            "required": false,
+            "notes": "Attempt to create a duplicate or cyclic redirect so the form shows conflict validation without saving an unsafe rule.",
+            "screenshotPath": "packages/url-manager/docs/screenshots/redirect-conflict-validation-error.png",
+            "useCase": "An editor sees why a redirect cannot be created and avoids a loop or duplicate mapping.",
+            "darkScreenshotPath": "packages/url-manager/docs/screenshots/redirect-conflict-validation-error-dark.png"
+        },
+        {
+            "id": "public-redirect-and-gone-output",
+            "title": "Public redirect and gone response output.",
+            "package": "url-manager",
+            "surface": "public",
+            "targetType": "frontend-route",
+            "target": "/legacy-url",
+            "required": false,
+            "notes": "Capture browser evidence for a seeded 301 redirect and a 410 Gone rule, proving frontend responses expose no admin-only URL Manager internals.",
+            "screenshotPath": "packages/url-manager/docs/screenshots/public-redirect-and-gone-output.png",
+            "useCase": "A visitor or crawler receives the configured URL response while implementation details stay hidden.",
+            "darkScreenshotPath": "packages/url-manager/docs/screenshots/public-redirect-and-gone-output-dark.png"
         }
     ]
 }
