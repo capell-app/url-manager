@@ -25,6 +25,11 @@
             "Capell\\UrlManager\\": "src/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Capell\\UrlManager\\Tests\\": "tests/"
+        }
+    },
     "extra": {
         "laravel": {
             "providers": [
