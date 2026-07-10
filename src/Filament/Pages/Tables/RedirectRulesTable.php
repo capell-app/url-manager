@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Filament\Pages\Tables;
 
+use Capell\UrlManager\Actions\BindRedirectRulesCsvUploadAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvTemplateAction;
 use Capell\UrlManager\Actions\DeleteRedirectRuleAction;
@@ -120,7 +121,7 @@ final class RedirectRulesTable
                     ->authorize(fn (): bool => self::canManageRedirectRules())
                     ->schema(self::importSchema())
                     ->action(function (array $data): void {
-                        $csv = ResolveRedirectRulesCsvContentsAction::run($data);
+                        $csv = ResolveRedirectRulesCsvContentsAction::run(self::bindUploadedCsv($data));
                         $rows = ParseRedirectRulesCsvAction::run($csv);
                         $preview = PreviewRedirectRulesImportAction::run($rows);
                         $result = $preview->skipped === 0 ? ImportRedirectRulesAction::run($rows) : $preview;
@@ -141,7 +142,7 @@ final class RedirectRulesTable
                     ->authorize(fn (): bool => self::canManageRedirectRules())
                     ->schema(self::importSchema())
                     ->action(function (array $data): void {
-                        $csv = ResolveRedirectRulesCsvContentsAction::run($data);
+                        $csv = ResolveRedirectRulesCsvContentsAction::run(self::bindUploadedCsv($data));
                         $result = PreviewRedirectRulesImportAction::run(ParseRedirectRulesCsvAction::run($csv));
 
                         Notification::make()
@@ -218,6 +219,7 @@ final class RedirectRulesTable
             FileUpload::make('csv')
                 ->label(__('capell-url-manager::table.csv_file'))
                 ->disk('local')
+                ->directory(BindRedirectRulesCsvUploadAction::STAGING_DIRECTORY)
                 ->maxSize(2048)
                 ->acceptedFileTypes(['text/csv', 'text/plain']),
             Textarea::make('csv_contents')
@@ -225,6 +227,18 @@ final class RedirectRulesTable
                 ->rows(12)
                 ->columnSpanFull(),
         ];
+    }
+
+    /** @param array<string, mixed> $data @return array<string, mixed> */
+    private static function bindUploadedCsv(array $data): array
+    {
+        $contents = $data['csv_contents'] ?? null;
+
+        if (is_string($contents) && trim($contents) !== '') {
+            return $data;
+        }
+
+        return BindRedirectRulesCsvUploadAction::run($data);
     }
 
     /**

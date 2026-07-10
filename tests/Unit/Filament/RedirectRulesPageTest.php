@@ -11,6 +11,7 @@ use Capell\Core\Models\Language;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
+use Capell\UrlManager\Actions\BindRedirectRulesCsvUploadAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvTemplateAction;
 use Capell\UrlManager\Actions\DeleteRedirectRuleAction;
@@ -113,11 +114,12 @@ CSV;
 
 it('resolves redirect imports from uploaded files or pasted csv contents', function (): void {
     Storage::fake('local');
-    Storage::disk('local')->put('redirect-imports/sample.csv', "source_url,target_url\n/from-file,/target-file\n");
+    $stagedPath = BindRedirectRulesCsvUploadAction::STAGING_DIRECTORY . '/sample.csv';
+    Storage::disk('local')->put($stagedPath, "source_url,target_url\n/from-file,/target-file\n");
 
-    $fromFile = ResolveRedirectRulesCsvContentsAction::run(['csv' => 'redirect-imports/sample.csv']);
+    $fromFile = ResolveRedirectRulesCsvContentsAction::run(BindRedirectRulesCsvUploadAction::run(['csv' => $stagedPath]));
     $fromInline = ResolveRedirectRulesCsvContentsAction::run([
-        'csv' => 'redirect-imports/sample.csv',
+        'csv' => '../../private.csv',
         'csv_contents' => "source_url,target_url\n/from-inline,/target-inline\n",
     ]);
 
@@ -128,10 +130,29 @@ it('resolves redirect imports from uploaded files or pasted csv contents', funct
 
 it('rejects redirect import files over the configured size limit', function (): void {
     Storage::fake('local');
-    Storage::disk('local')->put('redirect-imports/large.csv', str_repeat('a', 2049));
+    $stagedPath = BindRedirectRulesCsvUploadAction::STAGING_DIRECTORY . '/large.csv';
+    Storage::disk('local')->put($stagedPath, str_repeat('a', 2049));
 
-    ResolveRedirectRulesCsvContentsAction::run(['csv' => 'redirect-imports/large.csv'], maxKilobytes: 1);
+    ResolveRedirectRulesCsvContentsAction::run(BindRedirectRulesCsvUploadAction::run(['csv' => $stagedPath]), maxKilobytes: 1);
 })->throws(ValidationException::class);
+
+it('rejects hostile and replayed redirect import upload tokens', function (): void {
+    Storage::fake('local');
+    Storage::disk('local')->put('private/redirects.csv', "source_url,target_url\n/private,/leak\n");
+
+    expect(fn (): string => ResolveRedirectRulesCsvContentsAction::run(['csv' => '../../private/redirects.csv']))
+        ->toThrow(RuntimeException::class);
+
+    $stagedPath = BindRedirectRulesCsvUploadAction::STAGING_DIRECTORY . '/one-time.csv';
+    Storage::disk('local')->put($stagedPath, "source_url,target_url\n/once,/used\n");
+    $bound = BindRedirectRulesCsvUploadAction::run(['csv' => $stagedPath]);
+
+    ResolveRedirectRulesCsvContentsAction::run($bound);
+
+    expect(fn (): string => ResolveRedirectRulesCsvContentsAction::run($bound))
+        ->toThrow(RuntimeException::class)
+        ->and(Storage::disk('local')->exists('private/redirects.csv'))->toBeTrue();
+});
 
 it('activates disables and deletes redirect rules through admin action handlers', function (): void {
     $redirectRule = UpsertRedirectRuleAction::run(new RedirectRuleData(
