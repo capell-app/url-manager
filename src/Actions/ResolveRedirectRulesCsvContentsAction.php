@@ -7,6 +7,7 @@ namespace Capell\UrlManager\Actions;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
 
 final class ResolveRedirectRulesCsvContentsAction
 {
@@ -25,17 +26,26 @@ final class ResolveRedirectRulesCsvContentsAction
             return $inlineContents;
         }
 
-        $path = $data['csv'] ?? null;
+        $token = $data['csv'] ?? null;
 
-        if (! is_string($path) || ! Storage::disk('local')->exists($path)) {
-            return '';
+        if (! is_string($token)) {
+            throw ValidationException::withMessages(['csv' => ['Invalid or expired redirect import upload.']]);
         }
 
-        $this->ensureAllowedCsvSize(Storage::disk('local')->size($path), $maxKilobytes);
+        try {
+            $path = BindRedirectRulesCsvUploadAction::consume($token);
+            $disk = Storage::disk('local');
+            throw_unless($disk->exists($path), RuntimeException::class, 'Invalid or expired redirect import upload.');
+            $this->ensureAllowedCsvSize($disk->size($path), $maxKilobytes);
 
-        $contents = Storage::disk('local')->get($path);
+            $contents = $disk->get($path);
 
-        return is_string($contents) ? $contents : '';
+            return is_string($contents) ? $contents : '';
+        } finally {
+            if (isset($path) && is_string($path) && str_starts_with($path, 'url-manager/redirect-imports/uploads/')) {
+                Storage::disk('local')->delete($path);
+            }
+        }
     }
 
     private function ensureAllowedCsvSize(int $bytes, int $maxKilobytes): void
