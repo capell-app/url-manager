@@ -7,6 +7,7 @@ use Capell\UrlManager\Actions\ExportRedirectRulesAction;
 use Capell\UrlManager\Actions\ImportRedirectRulesAction;
 use Capell\UrlManager\Actions\ParseRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\PreviewRedirectRulesImportAction;
+use Capell\UrlManager\Actions\PruneNotFoundOpportunitiesAction;
 use Capell\UrlManager\Actions\PruneRedirectHitsAction;
 use Capell\UrlManager\Actions\RecordChangedUrlRedirectAction;
 use Capell\UrlManager\Actions\RecordRedirectHitAction;
@@ -16,6 +17,7 @@ use Capell\UrlManager\Actions\UpsertRedirectRuleAction;
 use Capell\UrlManager\Data\ChangedUrlRedirectData;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
+use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
 use Illuminate\Support\Facades\DB;
@@ -263,6 +265,25 @@ it('prunes redirect hit rows older than the configured retention window', functi
 
     expect($deleted)->toBe(1)
         ->and(RedirectHit::query()->count())->toBe(0);
+});
+
+it('prunes stale not-found opportunities', function (): void {
+    $stale = NotFoundOpportunity::query()->create([
+        'source_url' => '/stale',
+        'source_hash' => hash('sha256', '/stale'),
+        'first_seen_at' => now()->subDays(181),
+        'last_seen_at' => now()->subDays(181),
+    ]);
+    $recent = NotFoundOpportunity::query()->create([
+        'source_url' => '/recent',
+        'source_hash' => hash('sha256', '/recent'),
+        'first_seen_at' => now(),
+        'last_seen_at' => now(),
+    ]);
+
+    expect(PruneNotFoundOpportunitiesAction::run(180))->toBe(1)
+        ->and(NotFoundOpportunity::query()->find($stale->getKey()))->toBeNull()
+        ->and(NotFoundOpportunity::query()->find($recent->getKey()))->not->toBeNull();
 });
 
 it('builds canonical urls from configurable URL Manager policy', function (): void {

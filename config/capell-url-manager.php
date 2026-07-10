@@ -25,6 +25,7 @@ return [
 
     'not_found' => [
         'capture_middleware_enabled' => true,
+        'retention_days' => 180,
         'ignored_path_prefixes' => [
             '/admin',
             '/livewire',

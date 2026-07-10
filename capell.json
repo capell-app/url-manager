@@ -60,6 +60,12 @@
             ]
         },
         {
+            "type": "scheduled-job",
+            "class": "Capell\\UrlManager\\Manifest\\UrlManagerRetentionScheduleContribution",
+            "command": "url-manager:prune-hits",
+            "frequency": "daily"
+        },
+        {
             "type": "health-check",
             "class": "Capell\\UrlManager\\Manifest\\UrlManagerHealthContribution",
             "checkClass": "Capell\\UrlManager\\Health\\UrlManagerHealthCheck"
@@ -93,6 +99,7 @@
         "importSeoSuiteBrokenLinks": "Capell\\UrlManager\\Actions\\ImportSeoSuiteBrokenLinksAction",
         "previewRedirectRulesImport": "Capell\\UrlManager\\Actions\\PreviewRedirectRulesImportAction",
         "pruneRedirectHits": "Capell\\UrlManager\\Actions\\PruneRedirectHitsAction",
+        "pruneNotFoundOpportunities": "Capell\\UrlManager\\Actions\\PruneNotFoundOpportunitiesAction",
         "recordChangedUrlRedirect": "Capell\\UrlManager\\Actions\\RecordChangedUrlRedirectAction",
         "recordNotFoundOpportunity": "Capell\\UrlManager\\Actions\\RecordNotFoundOpportunityAction",
         "recordRedirectHit": "Capell\\UrlManager\\Actions\\RecordRedirectHitAction",

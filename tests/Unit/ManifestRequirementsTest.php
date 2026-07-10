@@ -11,6 +11,7 @@ use Capell\UrlManager\Manifest\RedirectRulesPageContribution;
 use Capell\UrlManager\Manifest\UrlManagerConsoleCommandsContribution;
 use Capell\UrlManager\Manifest\UrlManagerHealthContribution;
 use Capell\UrlManager\Manifest\UrlManagerModelsContribution;
+use Capell\UrlManager\Manifest\UrlManagerRetentionScheduleContribution;
 use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
@@ -57,6 +58,12 @@ it('declares URL Manager owned models and protected tables', function (): void {
             'class' => UrlManagerConsoleCommandsContribution::class,
             'commands' => ['url-manager:prune-hits'],
             'commandClasses' => [PruneRedirectHitsCommand::class],
+        ])
+        ->and(data_get($manifest, 'contributes'))->toContain([
+            'type' => 'scheduled-job',
+            'class' => UrlManagerRetentionScheduleContribution::class,
+            'command' => 'url-manager:prune-hits',
+            'frequency' => 'daily',
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'health-check',
