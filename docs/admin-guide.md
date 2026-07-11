@@ -11,7 +11,7 @@ This guide is for editors who keep links working and owners deciding how to hand
 3. Enter the old URL (the address that should move) and the new URL (where it should go).
 4. **Activate redirect** and save. Visitors to the old address now land on the new one.
 
-![An editor creates or updates redirect rules without touching server configuration.](screenshots/create-edit-redirect-form.png)
+> **Beta illustration:** create and edit redirect rules in the Capell admin; verify the installed experience before relying on it in production.
 
 ### How to check your redirects are working
 
@@ -19,7 +19,7 @@ This guide is for editors who keep links working and owners deciding how to hand
 2. Check each one shows as **Active**, and look at the **Hits** and **Last hit** columns to confirm real traffic is being redirected.
 3. Use this view to confirm URL Manager is installed and tracking redirect health before any SEO clean-up work.
 
-![An operator verifies URL Manager is installed, tracking redirect health, and ready for SEO remediation work.](screenshots/redirect-health-snapshot-output.png)
+> **Beta illustration:** use the redirect health snapshot to validate installation and remediation work; this is not Released evidence.
 
 ### How to fix a link that moved
 
@@ -34,14 +34,14 @@ This guide is for editors who keep links working and owners deciding how to hand
 3. Fill it in, then **Preview import** to check it before applying.
 4. **Import redirects** to add them all.
 
-![A migration team imports redirect mappings in bulk after a site restructure.](screenshots/redirect-import-workflow.png)
+> **Beta illustration:** the redirect import workflow is represented by the preview and validation steps below. No production screenshot is published for this Beta capability.
 
 ### How to export your redirects
 
 1. In **URL Manager**, choose **Export redirects**.
 2. Save the file as a backup or to review your redirects in a spreadsheet.
 
-![An SEO manager exports redirect rules for review, migration handoff, or audit evidence.](screenshots/redirect-export-workflow.png)
+> **Beta illustration:** export redirect rules for review, migration handoff, or audit evidence; validate the installed output for your project.
 
 ## Rolling out URL Manager (for owners)
 
