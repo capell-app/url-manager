@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+  <title id="title">URL Manager beta contract artwork</title>
+  <desc id="desc">Illustrative redirect contract showing an old path, rule evaluation, a permanent redirect, destination path, and hit counting.</desc>
+  <rect width="1280" height="720" fill="#f5f7fb"/>
+  <rect x="0" y="0" width="1280" height="86" fill="#10243e"/>
+  <text x="64" y="54" font-family="Helvetica, Arial, sans-serif" font-size="19" font-weight="700" letter-spacing="2.5" fill="#dbeafe">CAPELL GROWTH</text>
+  <rect x="914" y="23" width="302" height="40" rx="20" fill="#ea580c"/>
+  <text x="1065" y="49" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="800" letter-spacing="1.5" fill="#ffffff">BETA / CONTRACT ARTWORK</text>
+  <text x="64" y="164" font-family="Helvetica, Arial, sans-serif" font-size="58" font-weight="800" fill="#10243e">URL Manager</text>
+  <text x="64" y="204" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#52627a">Redirect rules, preserved link equity, and measurable recovery</text>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <rect x="64" y="288" width="272" height="138" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+    <text x="92" y="326" font-size="14" font-weight="800" letter-spacing="1.2" fill="#64748b">INCOMING REQUEST</text>
+    <text x="92" y="374" font-size="28" font-weight="700" fill="#10243e">/old-pricing</text>
+    <text x="92" y="402" font-size="15" fill="#64748b">Legacy campaign link</text>
+    <path d="M352 357H426" stroke="#94a3b8" stroke-width="4"/>
+    <path d="M414 347L428 357L414 367" fill="none" stroke="#94a3b8" stroke-width="4"/>
+    <rect x="444" y="268" width="392" height="178" rx="22" fill="#10243e"/>
+    <rect x="476" y="296" width="88" height="34" rx="17" fill="#ea580c"/>
+    <text x="520" y="318" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff">301</text>
+    <text x="476" y="367" font-size="25" font-weight="800" fill="#f8fafc">Exact rule matched</text>
+    <text x="476" y="402" font-size="17" fill="#bfdbfe">Preserve query string - increment hit count</text>
+    <path d="M852 357H926" stroke="#94a3b8" stroke-width="4"/>
+    <path d="M914 347L928 357L914 367" fill="none" stroke="#94a3b8" stroke-width="4"/>
+    <rect x="944" y="288" width="272" height="138" rx="18" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+    <text x="972" y="326" font-size="14" font-weight="800" letter-spacing="1.2" fill="#15803d">DESTINATION</text>
+    <text x="972" y="374" font-size="28" font-weight="700" fill="#10243e">/plans</text>
+    <text x="972" y="402" font-size="15" fill="#64748b">Canonical public path</text>
+  </g>
+  <rect x="64" y="506" width="1152" height="106" rx="18" fill="#ffffff" stroke="#d7dee9"/>
+  <text x="92" y="548" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="800" letter-spacing="1.2" fill="#ea580c">ILLUSTRATION ONLY</text>
+  <text x="92" y="582" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#334155">Admin workflow captures remain pending until the deterministic fixture is ready.</text>
+  <text x="64" y="668" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#64748b">Beta evidence asset - no product-screen claim</text>
+</svg>

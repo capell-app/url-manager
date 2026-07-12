@@ -24,7 +24,7 @@ it('declares URL Manager owned models and protected tables', function (): void {
         ->and(data_get($manifest, 'description'))->toContain("site's link equity")
         ->and(data_get($manifest, 'marketplace.summary'))->toBe('Stop losing traffic to broken links — manage redirects, auto-preserve moved page URLs, and turn repeated 404s into recovered SEO.')
         ->and(data_get($manifest, 'marketplace.description'))->toContain('CSV import/export for bulk migrations')
-        ->and(data_get($manifest, 'marketplace.screenshots'))->toHaveCount(0)
+        ->and(data_get($manifest, 'marketplace.screenshots'))->toHaveCount(1)
         ->and((new RedirectHit)->getTable())->toBe('url_manager_redirect_hits')
         ->and((new NotFoundOpportunity)->getTable())->toBe('url_manager_not_found_opportunities')
         ->and(data_get($manifest, 'database.requiredTables'))->toBe([
@@ -100,13 +100,26 @@ it('declares URL Manager owned models and protected tables', function (): void {
         ->and(data_get($manifest, 'contributionTraceability.deferredContributions'))->toBe([]);
 });
 
-it('keeps URL Manager marketplace screenshots empty until styled recapture', function (): void {
+it('uses explicitly illustrative beta artwork until styled workflow recapture', function (): void {
     $manifest = capell_json_file_array(__DIR__ . '/../../capell.json');
+    $screenshotContract = capell_json_file_array(__DIR__ . '/../../docs/screenshots.json');
     $screenshots = data_get($manifest, 'marketplace.screenshots', []);
 
     throw_unless(is_array($screenshots), RuntimeException::class, 'URL Manager screenshots must be an array.');
 
-    expect($screenshots)->toBe([]);
+    expect($screenshots)->toBe([[
+        'path' => 'docs/screenshots/beta-contract.svg',
+        'alt' => 'Illustrative URL Manager Beta contract from old path through a 301 rule to the canonical destination',
+        'caption' => 'Illustrative Beta contract artwork: a redirect rule preserves query context, records the hit, and sends the request to its canonical path.',
+    ]])->and($screenshotContract['requiredEvidencePolicy'] ?? null)->toBe('distinct-required-surfaces')
+        ->and(data_get($screenshotContract, 'entries.0.surface'))->toBe('marketplace')
+        ->and(data_get($screenshotContract, 'entries.0.targetType'))->toBe('marketplace-asset')
+        ->and(data_get($screenshotContract, 'entries.0.required'))->toBeTrue()
+        ->and(collect(array_slice($screenshotContract['entries'], 1))->every(
+            static fn (mixed $entry): bool => is_array($entry) && ($entry['required'] ?? null) === false,
+        ))->toBeTrue()
+        ->and((string) file_get_contents(__DIR__ . '/../../docs/screenshots/beta-contract.svg'))
+        ->toContain('BETA / CONTRACT ARTWORK', 'ILLUSTRATION ONLY', 'no product-screen claim');
 
     foreach ($screenshots as $screenshot) {
         throw_unless(is_array($screenshot), RuntimeException::class, 'URL Manager screenshot entries must be arrays.');
