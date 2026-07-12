@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Capell\UrlManager\Actions;
+
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
+
+final class ResolveRedirectRulesCsvContentsAction
+{
+    use AsAction;
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function handle(array $data, int $maxKilobytes = 2048): string
+    {
+        $inlineContents = $data['csv_contents'] ?? null;
+
+        if (is_string($inlineContents) && trim($inlineContents) !== '') {
+            $this->ensureAllowedCsvSize(strlen($inlineContents), $maxKilobytes);
+
+            return $inlineContents;
+        }
+
+        $token = $data['csv'] ?? null;
+
+        if (! is_string($token)) {
+            throw ValidationException::withMessages(['csv' => ['Invalid or expired redirect import upload.']]);
+        }
+
+        try {
+            $path = BindRedirectRulesCsvUploadAction::consume($token);
+            $disk = Storage::disk('local');
+            throw_unless($disk->exists($path), RuntimeException::class, 'Invalid or expired redirect import upload.');
+            $this->ensureAllowedCsvSize($disk->size($path), $maxKilobytes);
+
+            $contents = $disk->get($path);
+
+            return is_string($contents) ? $contents : '';
+        } finally {
+            if (isset($path) && is_string($path) && str_starts_with($path, 'url-manager/redirect-imports/uploads/')) {
+                Storage::disk('local')->delete($path);
+            }
+        }
+    }
+
+    private function ensureAllowedCsvSize(int $bytes, int $maxKilobytes): void
+    {
+        if ($maxKilobytes <= 0 || $bytes <= $maxKilobytes * 1024) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'csv' => [__('capell-url-manager::validation.import_file_too_large', ['max' => $maxKilobytes])],
+        ]);
+    }
+}
