@@ -202,7 +202,13 @@
     "marketplace": {
         "summary": "Stop losing traffic to broken links — manage redirects, auto-preserve moved page URLs, and turn repeated 404s into recovered SEO.",
         "description": "URL Manager keeps your site's link equity intact when pages move or get renamed. It auto-creates redirects when a page URL changes, resolves exact, prefix, and regex rules on the live request, and tracks hit counts so you can see which redirects matter. Repeated 404s and SEO Suite broken-link findings surface as one-click redirect opportunities, with CSV import/export for bulk migrations. Built for editors and SEO teams who need redirect hygiene without touching server config.",
-        "screenshots": [],
+        "screenshots": [
+            {
+                "path": "docs/screenshots/beta-contract.svg",
+                "alt": "Illustrative URL Manager Beta contract from old path through a 301 rule to the canonical destination",
+                "caption": "Illustrative Beta contract artwork: a redirect rule preserves query context, records the hit, and sends the request to its canonical path."
+            }
+        ],
         "categories": ["seo", "admin", "redirects"],
         "credits": []
     },
