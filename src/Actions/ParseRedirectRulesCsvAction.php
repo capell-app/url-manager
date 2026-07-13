@@ -7,6 +7,7 @@ namespace Capell\UrlManager\Actions;
 use InvalidArgumentException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/** @method static list<array<string, mixed>> run(string $csv) */
 final class ParseRedirectRulesCsvAction
 {
     use AsAction;

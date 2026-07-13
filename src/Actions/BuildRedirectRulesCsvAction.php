@@ -6,6 +6,7 @@ namespace Capell\UrlManager\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/** @method static string run(?int $siteId = null, ?int $languageId = null) */
 final class BuildRedirectRulesCsvAction
 {
     use AsAction;

@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
 use RuntimeException;
 
+/** @method static array<string, mixed> run(array<string, mixed> $data) */
 final class BindRedirectRulesCsvUploadAction
 {
     use AsAction;
@@ -31,7 +32,7 @@ final class BindRedirectRulesCsvUploadAction
             throw_unless($lock->get(), RuntimeException::class, 'Invalid or expired redirect import upload.');
             $upload = Cache::pull($action->cacheKey($token));
         } finally {
-            optional($lock)->release();
+            $lock->release();
         }
 
         $path = is_array($upload) ? $upload['path'] ?? null : null;
@@ -40,7 +41,10 @@ final class BindRedirectRulesCsvUploadAction
         return $path;
     }
 
-    /** @param array<string, mixed> $data @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     public function handle(array $data): array
     {
         $path = $this->pathFrom($data['csv'] ?? null);
@@ -65,7 +69,10 @@ final class BindRedirectRulesCsvUploadAction
 
     private function actorSessionHash(): string
     {
-        return hash_hmac('sha256', (string) auth()->id() . '|' . session()->getId(), (string) config('app.key'));
+        $actorId = auth()->id();
+        $appKey = config('app.key');
+
+        return hash_hmac('sha256', (is_int($actorId) || is_string($actorId) ? (string) $actorId : '') . '|' . session()->getId(), is_string($appKey) ? $appKey : '');
     }
 
     private function cacheKey(string $token): string
@@ -85,6 +92,8 @@ final class BindRedirectRulesCsvUploadAction
 
     private function pathFrom(mixed $value): string
     {
-        return is_array($value) ? (string) array_values($value)[0] : (string) $value;
+        $path = is_array($value) ? array_values($value)[0] ?? null : $value;
+
+        return is_string($path) ? $path : '';
     }
 }

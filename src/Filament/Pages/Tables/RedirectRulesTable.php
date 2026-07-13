@@ -229,7 +229,10 @@ final class RedirectRulesTable
         ];
     }
 
-    /** @param array<string, mixed> $data @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     private static function bindUploadedCsv(array $data): array
     {
         $contents = $data['csv_contents'] ?? null;

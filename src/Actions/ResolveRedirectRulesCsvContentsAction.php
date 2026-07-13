@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use RuntimeException;
 
+/** @method static string run(array<string, mixed> $data, int $maxKilobytes = 2048) */
 final class ResolveRedirectRulesCsvContentsAction
 {
     use AsAction;
@@ -40,9 +41,11 @@ final class ResolveRedirectRulesCsvContentsAction
 
             $contents = $disk->get($path);
 
-            return is_string($contents) ? $contents : '';
+            throw_unless(is_string($contents), RuntimeException::class, 'Unable to read redirect import upload.');
+
+            return $contents;
         } finally {
-            if (isset($path) && is_string($path) && str_starts_with($path, 'url-manager/redirect-imports/uploads/')) {
+            if (isset($path) && str_starts_with($path, 'url-manager/redirect-imports/uploads/')) {
                 Storage::disk('local')->delete($path);
             }
         }

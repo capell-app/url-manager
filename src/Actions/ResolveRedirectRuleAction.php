@@ -71,7 +71,7 @@ final class ResolveRedirectRuleAction
         }
 
         return new RedirectResolutionData(
-            redirectRuleId: (int) $redirectRule->getKey(),
+            redirectRuleId: $redirectRule->id,
             sourceUrl: $redirectRule->source_url,
             targetUrl: $resolvedTargetUrl,
             statusCode: $redirectRule->status_code,
@@ -132,7 +132,7 @@ final class ResolveRedirectRuleAction
             $languageId ?? 'global',
             $statusCode ?? 'any',
         ]);
-        $ttlSeconds = max(1, (int) config('capell-url-manager.redirects.regex.cache_ttl_seconds', 300));
+        $ttlSeconds = $this->positiveConfigInteger('capell-url-manager.redirects.regex.cache_ttl_seconds', 300);
 
         /** @var Collection<int, RedirectRule> $rules */
         $rules = Cache::remember(
@@ -142,11 +142,18 @@ final class ResolveRedirectRuleAction
                 ->where('match_type', RedirectMatchType::Regex->value)
                 ->orderByDesc('priority')
                 ->orderBy('id')
-                ->limit(max(1, (int) config('capell-url-manager.redirects.regex.max_rules_checked', 100)))
+                ->limit($this->positiveConfigInteger('capell-url-manager.redirects.regex.max_rules_checked', 100))
                 ->get(),
         );
 
         return $rules;
+    }
+
+    private function positiveConfigInteger(string $key, int $default): int
+    {
+        $value = config($key, $default);
+
+        return max(1, is_int($value) ? $value : $default);
     }
 
     /**

@@ -52,20 +52,15 @@ it('suggests redirect targets for matching 404 slugs from existing rules', funct
 });
 
 it('imports seo suite broken link rows as 404 opportunities when seo suite is available', function (): void {
-    Schema::create('pages', function (Blueprint $table): void {
-        $table->id();
-    });
-
+    Schema::dropIfExists('broken_links');
     Schema::create('broken_links', function (Blueprint $table): void {
         $table->id();
-        $table->foreignId('page_id')->constrained('pages')->cascadeOnDelete();
+        $table->unsignedBigInteger('page_id');
         $table->string('target_url');
         $table->integer('http_status')->nullable();
         $table->timestamp('last_checked_at')->nullable();
         $table->timestamps();
     });
-
-    DB::table('pages')->insert(['id' => 10]);
     DB::table('broken_links')->insert([
         [
             'page_id' => 10,

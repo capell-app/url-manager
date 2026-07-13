@@ -12,6 +12,7 @@ use InvalidArgumentException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
+/** @method static RedirectImportResultData run(iterable<int, array<string, mixed>> $rows) */
 final class PreviewRedirectRulesImportAction
 {
     use AsAction;

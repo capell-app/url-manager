@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
 /**
+ * @property int $id
  * @property int|null $site_id
  * @property int|null $language_id
  * @property string $source_url

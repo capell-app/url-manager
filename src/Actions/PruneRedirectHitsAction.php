@@ -7,17 +7,21 @@ namespace Capell\UrlManager\Actions;
 use Capell\UrlManager\Models\RedirectHit;
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/** @method static int run(?int $olderThanDays = null) */
 final class PruneRedirectHitsAction
 {
     use AsAction;
 
     public function handle(?int $olderThanDays = null): int
     {
-        $days = max(1, $olderThanDays ?? (int) config('capell-url-manager.hit_recording.retention_days', 365));
+        $configuredDays = config('capell-url-manager.hit_recording.retention_days', 365);
+        $days = max(1, $olderThanDays ?? (is_int($configuredDays) ? $configuredDays : 365));
         $cutoff = now()->subDays($days);
 
-        return RedirectHit::query()
+        $deleted = RedirectHit::query()
             ->where('hit_at', '<', $cutoff)
             ->delete();
+
+        return is_int($deleted) ? $deleted : 0;
     }
 }
