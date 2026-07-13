@@ -29,10 +29,13 @@ Status details:
 
 Screenshot contract: `docs/screenshots.json`.
 
-- Create and edit redirect rule form (admin, required).
-- Redirect import workflow (admin, required).
-- Redirect export workflow (admin, required).
-- Redirect health snapshot output (admin, required).
+![URL Manager beta contract artwork](docs/screenshots/beta-contract.svg)
+
+- URL Manager beta contract artwork (marketplace, required).
+- Create and edit redirect rule form (admin, optional).
+- Redirect import workflow (admin, optional).
+- Redirect export workflow (admin, optional).
+- Redirect health snapshot output (admin, optional).
 - Not-found opportunities table (admin, optional).
 - Convert 404 opportunity to redirect action (admin, optional).
 - Redirect conflict validation error (admin, optional).

@@ -3,6 +3,7 @@
     "composerName": "capell-app/url-manager",
     "generatedFor": "deployment-screenshot-runner",
     "requiresInstalledPackage": true,
+    "requiredEvidencePolicy": "distinct-required-surfaces",
     "auditStatus": "fixture-needed",
     "auditReason": "URL Manager remains Beta. The required Marketplace evidence is explicitly illustrative until a deterministic admin fixture can capture the redirect workflows without a broken public shell.",
     "outputDirectory": "packages/url-manager/docs/screenshots",
