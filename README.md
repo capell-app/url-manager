@@ -2,7 +2,7 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Extension Adds
+## What This Plugin Adds
 
 URL Manager is an **Available**, **Schema-owning** Capell package in the **Capell Search & SEO** product group. It ships as `capell-app/url-manager` and extends these surfaces: admin, frontend.
 
@@ -33,6 +33,10 @@ Screenshot contract: `docs/screenshots.json`.
 - Redirect import workflow (admin, required).
 - Redirect export workflow (admin, required).
 - Redirect health snapshot output (admin, required).
+- Not-found opportunities table (admin, optional).
+- Convert 404 opportunity to redirect action (admin, optional).
+- Redirect conflict validation error (admin, optional).
+- Public redirect and gone response output (public, optional).
 
 ## Technical Shape
 
@@ -42,11 +46,11 @@ Screenshot contract: `docs/screenshots.json`.
 - Models: `NotFoundOpportunity`, `RedirectHit`, `RedirectRule`.
 - Filament classes: `NotFoundOpportunitiesPage`, `RedirectRulesPage`, `RedirectRuleForm`, `NotFoundOpportunitiesTable`, `RedirectRulesTable`.
 - Listeners: `RecordRedirectForChangedPageUrl`.
-- Actions: `BuildCanonicalUrlAction`, `BuildNotFoundRedirectSuggestionsAction`, `BuildRedirectRulesCsvAction`, `BuildRedirectRulesCsvTemplateAction`, `ConvertNotFoundOpportunityToRedirectAction`, `DeleteRedirectRuleAction`, `ExportRedirectRulesAction`, `ImportRedirectRulesAction`, `ImportSeoSuiteBrokenLinksAction`, `NormalizeManagedUrlAction`, `ParseRedirectRulesCsvAction`, `PrepareRedirectRuleDataAction`, `and 11 more`.
+- Actions: `BindRedirectRulesCsvUploadAction`, `BuildCanonicalUrlAction`, `BuildNotFoundRedirectSuggestionsAction`, `BuildRedirectRulesCsvAction`, `BuildRedirectRulesCsvTemplateAction`, `ConvertNotFoundOpportunityToRedirectAction`, `DeleteRedirectRuleAction`, `ExportRedirectRulesAction`, `ImportRedirectRulesAction`, `ImportSeoSuiteBrokenLinksAction`, `InvalidateRedirectRuleRuntimeCacheAction`, `NormalizeManagedUrlAction`, `and 14 more`.
 - Data objects: `ChangedUrlRedirectData`, `ConvertNotFoundOpportunityData`, `NotFoundOpportunityData`, `PreparedRedirectRuleData`, `RedirectImportResultData`, `RedirectImportRowData`, `RedirectResolutionData`, `RedirectRuleData`.
 - Command signatures: `url-manager:prune-hits`.
 - Console command classes: `PruneRedirectHitsCommand`.
-- Manifest contributions: `admin-page: Capell\UrlManager\Manifest\NotFoundOpportunitiesPageContribution`, `admin-page: Capell\UrlManager\Manifest\RedirectRulesPageContribution`, `console-command: Capell\UrlManager\Manifest\UrlManagerConsoleCommandsContribution`, `health-check: Capell\UrlManager\Manifest\UrlManagerHealthContribution`, `model: Capell\UrlManager\Manifest\UrlManagerModelsContribution`.
+- Manifest contributions: `admin-page: Capell\UrlManager\Manifest\NotFoundOpportunitiesPageContribution`, `admin-page: Capell\UrlManager\Manifest\RedirectRulesPageContribution`, `console-command: Capell\UrlManager\Manifest\UrlManagerConsoleCommandsContribution`, `health-check: Capell\UrlManager\Manifest\UrlManagerHealthContribution`, `model: Capell\UrlManager\Manifest\UrlManagerModelsContribution`, `scheduled-job: Capell\UrlManager\Manifest\UrlManagerRetentionScheduleContribution`.
 - Health checks: `Capell\UrlManager\Health\UrlManagerHealthCheck`.
 - Cache tags: `url-manager`.
 
