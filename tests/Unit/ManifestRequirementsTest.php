@@ -104,8 +104,10 @@ it('uses explicitly illustrative beta artwork until styled workflow recapture', 
     $manifest = capell_json_file_array(__DIR__ . '/../../capell.json');
     $screenshotContract = capell_json_file_array(__DIR__ . '/../../docs/screenshots.json');
     $screenshots = data_get($manifest, 'marketplace.screenshots', []);
+    $screenshotEntries = $screenshotContract['entries'] ?? null;
 
     throw_unless(is_array($screenshots), RuntimeException::class, 'URL Manager screenshots must be an array.');
+    throw_unless(is_array($screenshotEntries), RuntimeException::class, 'URL Manager screenshot entries must be an array.');
 
     expect($screenshots)->toBe([[
         'path' => 'docs/screenshots/beta-contract.svg',
@@ -115,7 +117,7 @@ it('uses explicitly illustrative beta artwork until styled workflow recapture', 
         ->and(data_get($screenshotContract, 'entries.0.surface'))->toBe('marketplace')
         ->and(data_get($screenshotContract, 'entries.0.targetType'))->toBe('marketplace-asset')
         ->and(data_get($screenshotContract, 'entries.0.required'))->toBeTrue()
-        ->and(collect(array_slice($screenshotContract['entries'], 1))->every(
+        ->and(collect(array_slice($screenshotEntries, 1))->every(
             static fn (mixed $entry): bool => is_array($entry) && ($entry['required'] ?? null) === false,
         ))->toBeTrue()
         ->and((string) file_get_contents(__DIR__ . '/../../docs/screenshots/beta-contract.svg'))
