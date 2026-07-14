@@ -59,6 +59,24 @@ class UrlManagerTestCase extends TestCase
             $table->timestamps();
         });
 
+        if (! Schema::hasTable('languages')) {
+            Schema::create('languages', static function (Blueprint $table): void {
+                $table->id();
+                $table->string('name');
+                $table->string('code')->unique();
+                $table->timestamps();
+            });
+        }
+
+        if (! Schema::hasTable('sites')) {
+            Schema::create('sites', static function (Blueprint $table): void {
+                $table->id();
+                $table->string('name');
+                $table->unsignedBigInteger('language_id')->nullable();
+                $table->timestamps();
+            });
+        }
+
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
     }
 
