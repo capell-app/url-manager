@@ -1,0 +1,39 @@
+{
+    "whatThisPluginAdds": {
+        "text": "URL Manager adds redirect rules, redirect-hit records, and not-found opportunities to Capell. It can resolve redirects, preserve changed URLs, serve gone responses, and convert observed misses into managed rules.",
+        "evidence": [
+            "src/Actions/ResolveRedirectRuleAction.php",
+            "src/Actions/RecordChangedUrlRedirectAction.php",
+            "src/Actions/ConvertNotFoundOpportunityToRedirectAction.php",
+            "src/Providers/UrlManagerServiceProvider.php"
+        ]
+    },
+    "surfaceOutcome": {
+        "text": "Administrators manage redirects and review not-found paths in Filament, while frontend middleware applies gone rules and records eligible misses.",
+        "evidence": [
+            "src/Filament/Pages/RedirectRulesPage.php",
+            "src/Filament/Pages/NotFoundOpportunitiesPage.php",
+            "src/Http/Middleware/RecordNotFoundOpportunityMiddleware.php",
+            "src/Http/Middleware/ServeGoneRedirectRuleMiddleware.php"
+        ]
+    },
+    "whyItMatters": {
+        "developers": {
+            "text": "Redirect resolution, changed-URL handling, and opportunity conversion live in focused Actions with direct behavior tests.",
+            "evidence": [
+                "src/Actions/ResolveRedirectRuleAction.php",
+                "src/Actions/RecordChangedUrlRedirectAction.php",
+                "tests/Unit/Actions/RedirectRuleActionsTest.php",
+                "tests/Unit/Actions/RedirectIntegrationActionsTest.php"
+            ]
+        },
+        "teams": {
+            "text": "Site teams can preserve useful old links and turn real 404 traffic into deliberate redirect decisions.",
+            "evidence": [
+                "src/Filament/Pages/NotFoundOpportunitiesPage.php",
+                "src/Actions/ConvertNotFoundOpportunityToRedirectAction.php",
+                "tests/Unit/Http/RecordNotFoundOpportunityMiddlewareTest.php"
+            ]
+        }
+    }
+}
