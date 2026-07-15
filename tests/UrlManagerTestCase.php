@@ -59,6 +59,7 @@ class UrlManagerTestCase extends TestCase
             $table->timestamps();
         });
 
+        $this->loadMigrationsFrom(dirname(__DIR__, 3) . '/vendor/capell-app/core/database/migrations');
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
     }
 
