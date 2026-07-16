@@ -7,13 +7,15 @@ namespace Capell\UrlManager\Actions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
 
 /** @method static array<string, mixed> run(array<string, mixed> $data) */
 final class BindRedirectRulesCsvUploadAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public const string STAGING_DIRECTORY = 'url-manager/redirect-imports/staged';
 

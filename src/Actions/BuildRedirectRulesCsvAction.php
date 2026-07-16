@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Actions;
 
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /** @method static string run(?int $siteId = null, ?int $languageId = null) */
 final class BuildRedirectRulesCsvAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(?int $siteId = null, ?int $languageId = null): string
     {

@@ -7,11 +7,15 @@ namespace Capell\UrlManager\Actions;
 use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
 use Illuminate\Support\Facades\DB;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsJob;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class RecordRedirectHitAction
 {
-    use AsAction;
+    use AsFake;
+    use AsJob;
+    use AsObject;
 
     public function handle(
         RedirectRule $redirectRule,

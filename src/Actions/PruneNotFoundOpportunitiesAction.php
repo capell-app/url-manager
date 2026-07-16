@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Actions;
 
 use Capell\UrlManager\Models\NotFoundOpportunity;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /** @method static int run(?int $olderThanDays = null) */
 final class PruneNotFoundOpportunitiesAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(?int $olderThanDays = null): int
     {

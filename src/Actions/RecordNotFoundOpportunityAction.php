@@ -7,11 +7,13 @@ namespace Capell\UrlManager\Actions;
 use Capell\UrlManager\Data\NotFoundOpportunityData;
 use Capell\UrlManager\Enums\NotFoundOpportunityStatus;
 use Capell\UrlManager\Models\NotFoundOpportunity;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class RecordNotFoundOpportunityAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(NotFoundOpportunityData $data): NotFoundOpportunity
     {

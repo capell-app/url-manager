@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Actions;
 
 use InvalidArgumentException;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static string run(string $url, bool $allowAbsolute = false)
  */
 final class NormalizeManagedUrlAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(string $url, bool $allowAbsolute = false): string
     {

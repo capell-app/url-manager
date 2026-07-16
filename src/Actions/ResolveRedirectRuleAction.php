@@ -13,14 +13,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static RedirectResolutionData|null run(string $requestUrl, ?int $siteId = null, ?int $languageId = null, bool $recordHit = true, ?string $refererUrl = null, ?string $userAgent = null, ?string $ipAddress = null, ?int $statusCode = null)
  */
 final class ResolveRedirectRuleAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(
         string $requestUrl,

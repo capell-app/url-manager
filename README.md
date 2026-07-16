@@ -35,14 +35,16 @@ Screenshot contract: `docs/screenshots.json`.
 
 ![URL Manager beta contract artwork](docs/screenshots/beta-contract.svg)
 
+![Create and edit redirect rule form](docs/screenshots/create-edit-redirect-form.png)
+
 - URL Manager beta contract artwork (marketplace, required).
-- Create and edit redirect rule form (admin, optional).
-- Redirect import workflow (admin, optional).
-- Redirect export workflow (admin, optional).
-- Redirect health snapshot output (admin, optional).
-- Not-found opportunities table (admin, optional).
-- Convert 404 opportunity to redirect action (admin, optional).
-- Redirect conflict validation error (admin, optional).
+- Create and edit redirect rule form (frontend, optional).
+- Redirect import workflow (frontend, optional).
+- Redirect export workflow (frontend, optional).
+- Redirect health snapshot output (frontend, optional).
+- Not-found opportunities table (frontend, optional).
+- Convert 404 opportunity to redirect action (frontend, optional).
+- Redirect conflict validation error (frontend, optional).
 - Public redirect and gone response output (public, optional).
 
 ## Technical Shape

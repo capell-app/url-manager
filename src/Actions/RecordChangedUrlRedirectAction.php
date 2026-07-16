@@ -9,14 +9,16 @@ use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
 use Capell\UrlManager\Models\RedirectRule;
 use Illuminate\Support\Collection;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static RedirectRule|null run(ChangedUrlRedirectData $data)
  */
 final class RecordChangedUrlRedirectAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(ChangedUrlRedirectData $data): ?RedirectRule
     {

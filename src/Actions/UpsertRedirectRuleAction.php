@@ -6,14 +6,16 @@ namespace Capell\UrlManager\Actions;
 
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Models\RedirectRule;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static RedirectRule run(RedirectRuleData $data)
  */
 final class UpsertRedirectRuleAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(RedirectRuleData $data): RedirectRule
     {

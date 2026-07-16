@@ -7,11 +7,13 @@ namespace Capell\UrlManager\Actions;
 use Capell\UrlManager\Enums\RedirectRuleStatus;
 use Capell\UrlManager\Models\RedirectRule;
 use Illuminate\Support\Collection;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class SetRedirectRuleStatusAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @param  RedirectRule|Collection<int, RedirectRule>  $redirectRules

@@ -6,5 +6,6 @@ Start with the package [README](../README.md) for the managed redirect, changed 
 
 | Doc                                     | Use it for                                                             |
 | --------------------------------------- | ---------------------------------------------------------------------- |
+| [Admin Guide](admin-guide.md)           | Create, import, and monitor redirects and URL opportunities.          |
 | [Overview](overview.md)                 | Runtime behavior, config, actions, middleware, and package boundaries. |
 | [Improvement plan](improvement-plan.md) | Historical package audit and roadmap context.                          |

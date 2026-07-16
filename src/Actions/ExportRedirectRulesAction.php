@@ -6,14 +6,16 @@ namespace Capell\UrlManager\Actions;
 
 use Capell\UrlManager\Models\RedirectRule;
 use Illuminate\Database\Eloquent\Builder;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static list<array<string, bool|int|string|null>> run(?int $siteId = null, ?int $languageId = null)
  */
 final class ExportRedirectRulesAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @return list<array<string, bool|int|string|null>>

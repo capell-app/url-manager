@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Actions;
 
 use InvalidArgumentException;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /** @method static list<array<string, mixed>> run(string $csv) */
 final class ParseRedirectRulesCsvAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @return list<array<string, mixed>>

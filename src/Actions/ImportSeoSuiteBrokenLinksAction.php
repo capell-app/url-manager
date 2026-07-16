@@ -7,11 +7,13 @@ namespace Capell\UrlManager\Actions;
 use Capell\UrlManager\Data\NotFoundOpportunityData;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class ImportSeoSuiteBrokenLinksAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     private const string BROKEN_LINK_MODEL = 'Capell\\SeoSuite\\Models\\BrokenLink';
 

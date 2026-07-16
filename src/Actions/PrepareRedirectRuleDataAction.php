@@ -12,14 +12,16 @@ use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Support\Redirects\RedirectTargetHostGuard;
 use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static PreparedRedirectRuleData run(RedirectRuleData $data, ?int $ignoredRuleId = null)
  */
 final class PrepareRedirectRuleDataAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(RedirectRuleData $data, ?int $ignoredRuleId = null): PreparedRedirectRuleData
     {

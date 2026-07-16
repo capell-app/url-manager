@@ -6,11 +6,13 @@ namespace Capell\UrlManager\Actions;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class InvalidateRedirectRuleRuntimeCacheAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public const string VERSION_KEY = 'capell-url-manager.redirects.runtime-cache-version';
 

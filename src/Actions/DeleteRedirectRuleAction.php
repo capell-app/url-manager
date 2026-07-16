@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Actions;
 
 use Capell\UrlManager\Models\RedirectRule;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class DeleteRedirectRuleAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(RedirectRule $redirectRule): void
     {

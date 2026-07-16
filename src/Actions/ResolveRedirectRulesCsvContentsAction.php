@@ -6,13 +6,15 @@ namespace Capell\UrlManager\Actions;
 
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
 
 /** @method static string run(array<string, mixed> $data, int $maxKilobytes = 2048) */
 final class ResolveRedirectRulesCsvContentsAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @param  array<string, mixed>  $data
