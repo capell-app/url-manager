@@ -22,6 +22,7 @@ use Override;
  * @property CarbonInterface|null $first_seen_at
  * @property CarbonInterface|null $last_seen_at
  * @property string|null $suggested_target_url
+ * @property int|null $redirect_rule_id
  * @property NotFoundOpportunityStatus $status
  * @property array<string, mixed>|null $context
  */

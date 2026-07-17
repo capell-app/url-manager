@@ -186,7 +186,11 @@ final class RedirectRulesTable
                     ->requiresConfirmation()
                     ->authorize(fn (): bool => self::canManageRedirectRules())
                     ->action(function (Collection $records): void {
-                        $records->each(fn (RedirectRule $redirectRule): mixed => DeleteRedirectRuleAction::run($redirectRule));
+                        foreach ($records as $record) {
+                            if ($record instanceof RedirectRule) {
+                                DeleteRedirectRuleAction::run($record);
+                            }
+                        }
                     }),
             ])
             ->defaultSort('hit_count', 'desc');

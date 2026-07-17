@@ -14,6 +14,7 @@ use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\NotFoundOpportunityStatus;
 use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectRule;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -98,7 +99,7 @@ it('converts a 404 opportunity into a managed redirect rule', function (): void 
     ));
 
     $redirectRule = ConvertNotFoundOpportunityToRedirectAction::run(new ConvertNotFoundOpportunityData(
-        opportunityId: (int) $opportunity->getKey(),
+        opportunityId: urlManagerModelId($opportunity),
         statusCode: 302,
         notes: 'Reviewed by editor.',
     ));
@@ -111,7 +112,7 @@ it('converts a 404 opportunity into a managed redirect rule', function (): void 
         ->and($redirectRule->status_code)->toBe(302)
         ->and($redirectRule->notes)->toBe('Reviewed by editor.')
         ->and($opportunity->status)->toBe(NotFoundOpportunityStatus::Converted)
-        ->and($opportunity->redirect_rule_id)->toBe((int) $redirectRule->getKey());
+        ->and($opportunity->redirect_rule_id)->toBe(urlManagerModelId($redirectRule));
 });
 
 it('requires a target before converting a 404 opportunity', function (): void {
@@ -120,7 +121,7 @@ it('requires a target before converting a 404 opportunity', function (): void {
     ));
 
     ConvertNotFoundOpportunityToRedirectAction::run(new ConvertNotFoundOpportunityData(
-        opportunityId: (int) $opportunity->getKey(),
+        opportunityId: urlManagerModelId($opportunity),
     ));
 })->throws(InvalidArgumentException::class, 'A target URL is required to convert a 404 opportunity.');
 
@@ -134,7 +135,7 @@ it('ignores and reopens 404 opportunities without changing converted rows', func
     ));
 
     ConvertNotFoundOpportunityToRedirectAction::run(new ConvertNotFoundOpportunityData(
-        opportunityId: (int) $convertedOpportunity->getKey(),
+        opportunityId: urlManagerModelId($convertedOpportunity),
     ));
 
     $ignored = SetNotFoundOpportunityStatusAction::run(
@@ -151,3 +152,11 @@ it('ignores and reopens 404 opportunities without changing converted rows', func
     expect($reopened)->toBe(1)
         ->and($openOpportunity->refresh()->status)->toBe(NotFoundOpportunityStatus::Open);
 });
+
+function urlManagerModelId(Model $model): int
+{
+    $id = $model->getKey();
+    throw_unless(is_int($id), RuntimeException::class, 'Expected an integer URL Manager model ID.');
+
+    return $id;
+}
