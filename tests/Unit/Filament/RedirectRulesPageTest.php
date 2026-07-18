@@ -144,7 +144,7 @@ it('keeps redirect upload payloads available while a competing consumer holds th
 
     $bound = BindRedirectRulesCsvUploadAction::run(['csv' => $stagedPath]);
     $token = $bound['csv'];
-    expect($token)->toBeString();
+    throw_unless(is_string($token), RuntimeException::class, 'Expected a string redirect upload token.');
 
     $payloadKey = 'url-manager:redirect-import:' . $token;
     $lock = Cache::lock($payloadKey . ':consume-lock', 10);

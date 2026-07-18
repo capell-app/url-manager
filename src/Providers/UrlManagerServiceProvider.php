@@ -49,6 +49,8 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
 
     public function registeringPackage(): void
     {
+        parent::registeringPackage();
+
         if (! CapellCore::isPackageInstalled(self::$packageName)) {
             return;
         }
