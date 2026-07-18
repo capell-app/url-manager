@@ -28,7 +28,7 @@ final class BindRedirectRulesCsvUploadAction
         throw_unless(Str::isUuid($token), RuntimeException::class, 'Invalid or expired redirect import upload.');
 
         $action = new self;
-        $lock = Cache::lock($action->cacheKey($token), 10);
+        $lock = Cache::lock($action->lockKey($token), 10);
 
         try {
             throw_unless($lock->get(), RuntimeException::class, 'Invalid or expired redirect import upload.');
@@ -85,6 +85,11 @@ final class BindRedirectRulesCsvUploadAction
     private function isStagedPath(string $path): bool
     {
         return str_starts_with($path, self::STAGING_DIRECTORY . '/') && ! str_contains($path, '..');
+    }
+
+    private function lockKey(string $token): string
+    {
+        return $this->cacheKey($token) . ':consume-lock';
     }
 
     private function isOwnedPath(string $path): bool

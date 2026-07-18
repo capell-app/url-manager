@@ -37,6 +37,7 @@ use Capell\UrlManager\Support\Redirects\UrlManagerRedirectResolver;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -135,6 +136,31 @@ it('rejects redirect import files over the configured size limit', function (): 
 
     ResolveRedirectRulesCsvContentsAction::run(BindRedirectRulesCsvUploadAction::run(['csv' => $stagedPath]), maxKilobytes: 1);
 })->throws(ValidationException::class);
+
+it('keeps redirect upload payloads available while a competing consumer holds the distributed lock', function (): void {
+    Storage::fake('local');
+    $stagedPath = BindRedirectRulesCsvUploadAction::STAGING_DIRECTORY . '/locked.csv';
+    Storage::disk('local')->put($stagedPath, "source_url,target_url\n/locked,/target\n");
+
+    $bound = BindRedirectRulesCsvUploadAction::run(['csv' => $stagedPath]);
+    $token = $bound['csv'];
+    expect($token)->toBeString();
+
+    $payloadKey = 'url-manager:redirect-import:' . $token;
+    $lock = Cache::lock($payloadKey . ':consume-lock', 10);
+
+    try {
+        expect($lock->get())->toBeTrue()
+            ->and(fn (): string => ResolveRedirectRulesCsvContentsAction::run($bound))
+            ->toThrow(RuntimeException::class)
+            ->and(Cache::has($payloadKey))->toBeTrue();
+    } finally {
+        $lock->release();
+    }
+
+    expect(ResolveRedirectRulesCsvContentsAction::run($bound))->toContain('/locked,/target')
+        ->and(Cache::has($payloadKey))->toBeFalse();
+});
 
 it('rejects hostile and replayed redirect import upload tokens', function (): void {
     Storage::fake('local');
