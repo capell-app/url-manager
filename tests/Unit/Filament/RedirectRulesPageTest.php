@@ -325,7 +325,7 @@ it('registers installed package admin pages and frontend redirect resolver behav
     expect(CapellCore::isPackageInstalled(UrlManagerServiceProvider::$packageName))->toBeTrue();
 
     app()->singleton(ExtensionPageRegistry::class, fn (): ExtensionPageRegistry => new ExtensionPageRegistry);
-    app()->singleton(CapellAdminManager::class, fn (): CapellAdminManager => new CapellAdminManager);
+    resolve(CapellAdminManager::class);
     app()->bind(RedirectResolver::class, fn (): RedirectResolver => new class implements RedirectResolver
     {
         public function resolve(Site $site, Language $language, string $url, ?int $pageId = null, ?PageUrl $pageUrl = null): ?RedirectDecisionData
