@@ -22,6 +22,7 @@ use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Support\Redirects\UrlManagerRedirectResolver;
 use Illuminate\Support\Facades\Event;
+use Override;
 use Spatie\LaravelPackageTools\Package;
 
 final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
@@ -47,15 +48,10 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
             ]);
     }
 
-    public function registeringPackage(): void
+    #[Override]
+    protected function bootInstalledPackage(): self
     {
-        parent::registeringPackage();
-
-        if (! CapellCore::isPackageInstalled(self::$packageName)) {
-            return;
-        }
-
-        $this
+        return $this
             ->registerModels()
             ->registerProtectedTables()
             ->registerRedirectResolver()

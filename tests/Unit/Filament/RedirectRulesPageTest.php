@@ -6,7 +6,6 @@ use Capell\Admin\Support\CapellAdminManager;
 use Capell\Admin\Support\Extensions\ExtensionPageRegistry;
 use Capell\Core\Contracts\RedirectResolver;
 use Capell\Core\Data\RedirectDecisionData;
-use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
@@ -321,11 +320,8 @@ it('configures the not found opportunities table with conversion and triage acti
 });
 
 it('registers installed package admin pages and frontend redirect resolver behavior', function (): void {
-    CapellCore::forcePackageInstalled(UrlManagerServiceProvider::$packageName);
-    expect(CapellCore::isPackageInstalled(UrlManagerServiceProvider::$packageName))->toBeTrue();
-
     app()->singleton(ExtensionPageRegistry::class, fn (): ExtensionPageRegistry => new ExtensionPageRegistry);
-    resolve(CapellAdminManager::class);
+    app()->instance(CapellAdminManager::class, app()->make(CapellAdminManager::class));
     app()->bind(RedirectResolver::class, fn (): RedirectResolver => new class implements RedirectResolver
     {
         public function resolve(Site $site, Language $language, string $url, ?int $pageId = null, ?PageUrl $pageUrl = null): ?RedirectDecisionData
@@ -334,7 +330,9 @@ it('registers installed package admin pages and frontend redirect resolver behav
         }
     });
 
-    (new UrlManagerServiceProvider(app()))->registeringPackage();
+    $provider = new UrlManagerServiceProvider(app());
+    $provider->registeringPackage();
+    urlManagerBootInstalledPackage($provider);
 
     $extensionPages = collect(resolve(ExtensionPageRegistry::class)->entries())
         ->pluck('page');
@@ -370,14 +368,14 @@ it('registers installed package admin pages and frontend redirect resolver behav
 });
 
 it('registers frontend not-found capture middleware through the installed package provider', function (): void {
-    CapellCore::forcePackageInstalled(UrlManagerServiceProvider::$packageName);
-
     app()->singleton(
         FrontendRouteMiddlewareRegistry::class,
         fn (): FrontendRouteMiddlewareRegistry => new FrontendRouteMiddlewareRegistry,
     );
 
-    (new UrlManagerServiceProvider(app()))->registeringPackage();
+    $provider = new UrlManagerServiceProvider(app());
+    $provider->registeringPackage();
+    urlManagerBootInstalledPackage($provider);
 
     expect(resolve(FrontendRouteMiddlewareRegistry::class)->all())
         ->toContain(ServeGoneRedirectRuleMiddleware::class)
@@ -390,6 +388,14 @@ function urlManagerFilamentTestSite(): Site
     $site->forceFill(['id' => 1]);
 
     return $site;
+}
+
+function urlManagerBootInstalledPackage(UrlManagerServiceProvider $provider): void
+{
+    $method = new ReflectionMethod($provider, 'bootInstalledPackage');
+    $result = $method->invoke($provider);
+
+    expect($result)->toBe($provider);
 }
 
 function urlManagerFilamentTestLanguage(): Language
