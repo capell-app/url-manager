@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Capell\UrlManager\Actions\BuildCanonicalUrlAction;
 use Capell\UrlManager\Actions\ExportRedirectRulesAction;
 use Capell\UrlManager\Actions\ImportRedirectRulesAction;
+use Capell\UrlManager\Actions\InvalidateRedirectRuleRuntimeCacheAction;
 use Capell\UrlManager\Actions\ParseRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\PreviewRedirectRulesImportAction;
 use Capell\UrlManager\Actions\PruneNotFoundOpportunitiesAction;
@@ -20,6 +21,7 @@ use Capell\UrlManager\Enums\RedirectMatchType;
 use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
@@ -198,6 +200,53 @@ it('caches regex redirect candidates and invalidates them after rule writes', fu
     expect($firstResolution?->targetUrl)->toBe('/current/first')
         ->and($cachedResolution?->targetUrl)->toBe('/current/cached')
         ->and($freshResolution?->targetUrl)->toBe('/fresh/fresh');
+});
+
+it('caches regex redirect candidates as serialization-stable arrays, never model objects', function (): void {
+    UpsertRedirectRuleAction::run(new RedirectRuleData(
+        sourceUrl: '#^/legacy/(.*)$#',
+        targetUrl: '/current/$1',
+        matchType: RedirectMatchType::Regex,
+    ));
+
+    // Prime the regex-candidate cache.
+    $primed = ResolveRedirectRuleAction::run('/legacy/first', recordHit: false);
+
+    // Rebuild the regex-rules cache key and inspect the stored payload directly:
+    // it must be a plain array of attribute arrays, not hydrated Eloquent models.
+    // Caching model objects is what poisons the cache (__PHP_Incomplete_Class
+    // once the autoload map shifts), reintroducing the 500-on-second-request bug.
+    $version = Cache::get(InvalidateRedirectRuleRuntimeCacheAction::VERSION_KEY);
+    $cacheKey = implode(':', [
+        'capell-url-manager.redirects.regex-rules',
+        'v2-array',
+        is_string($version) ? $version : 'initial',
+        'global',
+        'global',
+        'any',
+    ]);
+    $rawCached = Cache::get($cacheKey);
+
+    expect($rawCached)->toBeArray()
+        ->and($rawCached)->not->toBeEmpty();
+
+    if (! is_array($rawCached)) {
+        throw new UnexpectedValueException('Expected cached regex redirect rules to be an array.');
+    }
+
+    foreach ($rawCached as $row) {
+        expect(is_object($row))->toBeFalse()
+            ->and($row)->toBeArray();
+    }
+
+    // Second consecutive request served entirely from the cached array must still
+    // resolve to a usable RedirectResolutionData (proving rehydration works, not
+    // an Incomplete_Class read-back).
+    $fromCache = ResolveRedirectRuleAction::run('/legacy/second', recordHit: false);
+
+    expect($primed?->targetUrl)->toBe('/current/first')
+        ->and($fromCache?->targetUrl)->toBe('/current/second')
+        ->and($fromCache?->matchType)->toBe(RedirectMatchType::Regex);
 });
 
 it('rejects exact redirect loops before saving', function (): void {

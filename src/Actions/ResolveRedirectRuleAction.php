@@ -24,6 +24,8 @@ final class ResolveRedirectRuleAction
     use AsFake;
     use AsObject;
 
+    private const string REGEX_CACHE_SHAPE = 'v2-array';
+
     public function handle(
         string $requestUrl,
         ?int $siteId = null,
@@ -129,6 +131,11 @@ final class ResolveRedirectRuleAction
         );
         $cacheKey = implode(':', [
             'capell-url-manager.redirects.regex-rules',
+            // Cache-shape version: entries now store plain attribute arrays, not
+            // hydrated Eloquent models. The token bypasses any legacy entry that
+            // cached model objects, which unserialize to __PHP_Incomplete_Class
+            // once the autoload map shifts.
+            self::REGEX_CACHE_SHAPE,
             is_string($version) ? $version : 'initial',
             $siteId ?? 'global',
             $languageId ?? 'global',
@@ -136,17 +143,26 @@ final class ResolveRedirectRuleAction
         ]);
         $ttlSeconds = $this->positiveConfigInteger('capell-url-manager.redirects.regex.cache_ttl_seconds', 300);
 
-        /** @var Collection<int, RedirectRule> $rules */
-        $rules = Cache::remember(
+        // Cache serialization-stable attribute arrays rather than model objects,
+        // then rehydrate RedirectRule instances after reading from cache.
+        $cachedAttributes = Cache::remember(
             $cacheKey,
             now()->addSeconds($ttlSeconds),
-            fn (): Collection => $this->baseRuleQuery($siteId, $languageId, $statusCode)
+            fn (): array => $this->baseRuleQuery($siteId, $languageId, $statusCode)
                 ->where('match_type', RedirectMatchType::Regex->value)
                 ->orderByDesc('priority')
                 ->orderBy('id')
                 ->limit($this->positiveConfigInteger('capell-url-manager.redirects.regex.max_rules_checked', 100))
-                ->get(),
+                ->get()
+                ->map(static fn (RedirectRule $rule): array => $rule->getAttributes())
+                ->all(),
         );
+
+        /** @var list<array<string, mixed>> $rows */
+        $rows = is_array($cachedAttributes) ? array_values(array_filter($cachedAttributes, 'is_array')) : [];
+
+        /** @var Collection<int, RedirectRule> $rules */
+        $rules = RedirectRule::hydrate($rows);
 
         return $rules;
     }

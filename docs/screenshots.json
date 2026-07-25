@@ -10,6 +10,7 @@
     "entries": [
         {
             "id": "url-manager-beta-contract",
+            "colorSchemes": ["light"],
             "title": "URL Manager beta contract artwork.",
             "package": "url-manager",
             "surface": "marketplace",
