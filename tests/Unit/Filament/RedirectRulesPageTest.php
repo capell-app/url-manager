@@ -340,7 +340,7 @@ it('registers installed package admin pages and frontend redirect resolver behav
     expect($extensionPages)
         ->toContain(RedirectRulesPage::class)
         ->toContain(NotFoundOpportunitiesPage::class)
-        ->and(resolve(RedirectResolver::class))->toBeInstanceOf(UrlManagerRedirectResolver::class);
+        ->and(app()->get(RedirectResolver::class))->toBeInstanceOf(UrlManagerRedirectResolver::class);
 
     RedirectRule::query()->create([
         'site_id' => 1,
