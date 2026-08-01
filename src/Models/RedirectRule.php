@@ -19,7 +19,9 @@ use Override;
 /**
  * @property int $id
  * @property int|null $site_id
+ * @property int $site_scope_key
  * @property int|null $language_id
+ * @property int $language_scope_key
  * @property string $source_url
  * @property string $target_url
  * @property int $status_code
@@ -42,7 +44,9 @@ class RedirectRule extends Model
     /** @var list<string> */
     protected $fillable = [
         'site_id',
+        'site_scope_key',
         'language_id',
+        'language_scope_key',
         'source_url',
         'source_hash',
         'target_url',
@@ -80,6 +84,14 @@ class RedirectRule extends Model
     public function hits(): HasMany
     {
         return $this->hasMany(RedirectHit::class, 'redirect_rule_id');
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(static function (self $redirectRule): void {
+            $redirectRule->site_scope_key = $redirectRule->site_id ?? 0;
+            $redirectRule->language_scope_key = $redirectRule->language_id ?? 0;
+        });
     }
 
     #[Override]

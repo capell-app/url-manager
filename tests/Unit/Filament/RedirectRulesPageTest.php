@@ -375,11 +375,20 @@ it('registers frontend not-found capture middleware through the installed packag
 
     $provider = new UrlManagerServiceProvider(app());
     $provider->registeringPackage();
-    urlManagerBootInstalledPackage($provider);
 
-    expect(resolve(FrontendRouteMiddlewareRegistry::class)->all())
-        ->toContain(ServeGoneRedirectRuleMiddleware::class)
-        ->toContain(RecordNotFoundOpportunityMiddleware::class);
+    $middleware = resolve(FrontendRouteMiddlewareRegistry::class)->all();
+    $recordNotFoundPosition = array_search(RecordNotFoundOpportunityMiddleware::class, $middleware, true);
+    $serveGonePosition = array_search(ServeGoneRedirectRuleMiddleware::class, $middleware, true);
+    $frontendResolvePosition = array_search('frontend.resolve', $middleware, true);
+
+    if (! is_int($recordNotFoundPosition) || ! is_int($serveGonePosition) || ! is_int($frontendResolvePosition)) {
+        throw new RuntimeException('Expected URL Manager and frontend middleware registrations.');
+    }
+
+    expect($recordNotFoundPosition)
+        ->toBeLessThan($serveGonePosition)
+        ->and($serveGonePosition)
+        ->toBeLessThan($frontendResolvePosition);
 });
 
 function urlManagerFilamentTestSite(): Site

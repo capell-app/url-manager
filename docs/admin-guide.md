@@ -30,6 +30,17 @@ This guide is for editors who keep links working and owners deciding how to hand
 3. Fill it in, then **Preview import** to check it before applying.
 4. **Import redirects** to add them all.
 
+For a small migration, start with this three-row CSV:
+
+```csv
+source_url,target_url,status_code,match_type,preserve_query
+/old-pricing,/pricing,301,exact,true
+/legacy-docs/,/docs/,308,prefix,true
+/retired-campaign,,410,exact,false
+```
+
+The final row intentionally has no target because HTTP 410 marks the old campaign as permanently gone.
+
 ### How to export your redirects
 
 1. In **URL Manager**, choose **Export redirects**.

@@ -19,6 +19,12 @@ final class ServeGoneRedirectRuleMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $response = $next($request);
+
+        if ($response->getStatusCode() !== Response::HTTP_NOT_FOUND) {
+            return $response;
+        }
+
         $resolution = ResolveRedirectRuleAction::run(
             requestUrl: $request->getRequestUri(),
             siteId: $this->modelKey($request->attributes->get('site')),
@@ -33,7 +39,7 @@ final class ServeGoneRedirectRuleMiddleware
             return new Response('', Response::HTTP_GONE);
         }
 
-        return $next($request);
+        return $response;
     }
 
     private function modelKey(mixed $value): ?int

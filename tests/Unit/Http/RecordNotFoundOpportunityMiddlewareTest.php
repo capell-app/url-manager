@@ -62,14 +62,39 @@ it('serves managed 410 gone rules before the frontend 404 response is recorded',
     ));
 
     $request = Request::create('/retired-page?utm_source=test');
-    $request->attributes->set('site', tap(new Site, fn (Site $site): Site => $site->forceFill(['id' => 1])));
-    $request->attributes->set('language', tap(new Language, fn (Language $language): Language => $language->forceFill(['id' => 2])));
-
-    $response = (new ServeGoneRedirectRuleMiddleware)->handle(
+    $response = (new RecordNotFoundOpportunityMiddleware)->handle(
         $request,
-        static fn (): Response => new Response('', Response::HTTP_NOT_FOUND),
+        static fn (Request $request): Response => (new ServeGoneRedirectRuleMiddleware)->handle(
+            $request,
+            static function (Request $request): Response {
+                $request->attributes->set('site', tap(new Site, fn (Site $site): Site => $site->forceFill(['id' => 1])));
+                $request->attributes->set('language', tap(new Language, fn (Language $language): Language => $language->forceFill(['id' => 2])));
+
+                return new Response('', Response::HTTP_NOT_FOUND);
+            },
+        ),
     );
 
     expect($response->getStatusCode())->toBe(Response::HTTP_GONE)
         ->and(NotFoundOpportunity::query()->count())->toBe(0);
 });
+
+it('preserves successful and redirect responses even when a matching gone rule exists', function (int $statusCode): void {
+    config(['capell-url-manager.hit_recording.defer' => false]);
+
+    UpsertRedirectRuleAction::run(new RedirectRuleData(
+        sourceUrl: '/retired-page',
+        targetUrl: '',
+        statusCode: Response::HTTP_GONE,
+    ));
+
+    $response = (new ServeGoneRedirectRuleMiddleware)->handle(
+        Request::create('/retired-page'),
+        static fn (): Response => new Response('', $statusCode),
+    );
+
+    expect($response->getStatusCode())->toBe($statusCode);
+})->with([
+    'successful response' => Response::HTTP_OK,
+    'redirect response' => Response::HTTP_MOVED_PERMANENTLY,
+]);

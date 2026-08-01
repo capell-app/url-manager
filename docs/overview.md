@@ -42,13 +42,18 @@ Exact and prefix sources are normalised to a lowercase path without a trailing s
 
 ## Import safely
 
-1. Download the template or export the current rules. Use `0` and `1` for **preserve_query**, and keep the supplied column names.
+1. Download the template or export the current rules. Use `true` or `false` for **preserve_query**, and keep the supplied column names.
 2. Upload a CSV of at most 2 MB or paste its contents, then run **Preview import**.
 3. Correct every reported row. The admin does not start the import while preview validation finds an invalid row.
 4. Re-upload or paste the corrected CSV for **Import redirects**. Uploaded files are bound to the current operator session, consumed once, and deleted after preview or import.
 5. Check the imported and skipped counts, then export the rules again for a recovery record.
 
-Matching source, site, language, and match-type values update the existing rule rather than creating a duplicate. The actual import writes rows one at a time and is not a database transaction; an unexpected write failure can therefore leave earlier rows applied even after a clean preview.
+The [admin guide](admin-guide.md#how-to-import-many-redirects-at-once) provides a concrete
+three-row CSV containing a permanent exact redirect, a permanent prefix
+redirect, and a 410 Gone rule. The 410 row deliberately leaves `target_url`
+empty because the retired campaign has no replacement.
+
+Matching source, site, language, and match-type values update the existing rule rather than creating a duplicate. The reviewed import plan is verified again when it is applied, and all valid rows are written in one database transaction. If validation becomes stale or any write fails, none of that plan is applied.
 
 ## 404 capture and retention
 
@@ -58,7 +63,7 @@ Redirect hit rows retain the normalised request path and referring URL in plaint
 
 The maintenance command `url-manager:prune-hits` removes both old redirect-hit rows and old 404 opportunities. Their default retention windows are 365 and 180 days respectively; `--days` applies one override to both. Pruning hit rows does not reset the cumulative hit count or last-hit time shown on the redirect rule.
 
-The manifest declares this command as a daily job, but the current package provider only registers the command and does not add it to Laravel's runtime schedule. Operations must schedule `url-manager:prune-hits` explicitly and keep Laravel's scheduler running, or these records remain indefinitely.
+The package registers `url-manager:prune-hits` with Laravel's runtime schedule to run daily without overlapping. Operations only need to keep Laravel's scheduler running; no separate URL Manager cron entry is required.
 
 ## Good to know
 

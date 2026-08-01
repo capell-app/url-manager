@@ -6,18 +6,22 @@ namespace Capell\UrlManager\Tests;
 
 use Aimeos\Nestedset\NestedSetServiceProvider;
 use Capell\Core\Macros\BlueprintMacros;
+use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Schema;
 use Orchestra\Testbench\TestCase;
 use Override;
+use RuntimeException;
 
 class UrlManagerTestCase extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTruncation;
+
+    private static ?string $databasePath = null;
 
     protected function setUp(): void
     {
@@ -45,7 +49,8 @@ class UrlManagerTestCase extends TestCase
         $permissionConfig = require dirname(__DIR__, 3) . '/vendor/spatie/laravel-permission/config/permission.php';
 
         Config::set('database.default', 'sqlite');
-        Config::set('database.connections.sqlite.database', ':memory:');
+        Config::set('database.connections.sqlite.database', self::databasePath());
+        Config::set('database.connections.sqlite.foreign_key_constraints', false);
         Config::set('database.connections.sqlite.url');
         Config::set('permission', $permissionConfig);
         Blueprint::mixin(new BlueprintMacros);
@@ -54,13 +59,41 @@ class UrlManagerTestCase extends TestCase
     #[Override]
     protected function defineDatabaseMigrations(): void
     {
-        Schema::create('users', function (Blueprint $table): void {
-            $table->id();
-            $table->timestamps();
+        DB::statement('PRAGMA foreign_keys = OFF');
+
+        if (! Schema::hasTable('users')) {
+            Schema::create('users', function (Blueprint $table): void {
+                $table->id();
+                $table->timestamps();
+            });
+        }
+
+        $migrator = $this->app->make(Migrator::class);
+        $migrator->path(dirname(__DIR__, 3) . '/vendor/capell-app/core/database/migrations');
+        $migrator->path(__DIR__ . '/../database/migrations');
+    }
+
+    private static function databasePath(): string
+    {
+        if (self::$databasePath !== null) {
+            return self::$databasePath;
+        }
+
+        $databasePath = tempnam(sys_get_temp_dir(), 'capell-url-manager-tests-');
+
+        if (! is_string($databasePath)) {
+            throw new RuntimeException('Unable to create the URL Manager test database.');
+        }
+
+        self::$databasePath = $databasePath;
+
+        register_shutdown_function(static function () use ($databasePath): void {
+            if (is_file($databasePath)) {
+                unlink($databasePath);
+            }
         });
 
-        $this->loadMigrationsFrom(dirname(__DIR__, 3) . '/vendor/capell-app/core/database/migrations');
-        $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
+        return self::$databasePath;
     }
 
     private function seedUrlManagerFixtureRelations(): void

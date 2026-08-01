@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Filament\Pages\Tables;
 
+use BackedEnum;
+use Capell\UrlManager\Actions\ApplyRedirectImportPlanAction;
 use Capell\UrlManager\Actions\BindRedirectRulesCsvUploadAction;
+use Capell\UrlManager\Actions\BuildRedirectImportPlanAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvTemplateAction;
 use Capell\UrlManager\Actions\DeleteRedirectRuleAction;
-use Capell\UrlManager\Actions\ImportRedirectRulesAction;
 use Capell\UrlManager\Actions\ParseRedirectRulesCsvAction;
-use Capell\UrlManager\Actions\PreviewRedirectRulesImportAction;
 use Capell\UrlManager\Actions\ResolveRedirectRulesCsvContentsAction;
 use Capell\UrlManager\Actions\SetRedirectRuleStatusAction;
 use Capell\UrlManager\Actions\UpdateRedirectRuleAction;
 use Capell\UrlManager\Actions\UpsertRedirectRuleAction;
+use Capell\UrlManager\Data\RedirectImportSourceData;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
 use Capell\UrlManager\Enums\RedirectRuleStatus;
@@ -122,19 +124,30 @@ final class RedirectRulesTable
                     ->schema(self::importSchema())
                     ->action(function (array $data): void {
                         $csv = ResolveRedirectRulesCsvContentsAction::run(self::bindUploadedCsv($data));
-                        $rows = ParseRedirectRulesCsvAction::run($csv);
-                        $preview = PreviewRedirectRulesImportAction::run($rows);
-                        $result = $preview->skipped === 0 ? ImportRedirectRulesAction::run($rows) : $preview;
+                        $source = new RedirectImportSourceData(ParseRedirectRulesCsvAction::run($csv));
+                        $plan = BuildRedirectImportPlanAction::run($source);
+                        $skipped = count($plan->invalidRowNumbers);
+                        $imported = 0;
+                        $cacheInvalidationPending = false;
+
+                        if ($skipped === 0) {
+                            $receipt = ApplyRedirectImportPlanAction::run($plan);
+                            $imported = $receipt->imported();
+                            $cacheInvalidationPending = $receipt->runtimeCacheInvalidationPending;
+                        }
 
                         Notification::make()
-                            ->status($result->skipped === 0 ? 'success' : 'warning')
+                            ->status($skipped === 0 && ! $cacheInvalidationPending ? 'success' : 'warning')
                             ->title(__(
                                 'capell-url-manager::action.redirect_imported',
                                 [
-                                    'imported' => $result->imported,
-                                    'skipped' => $result->skipped,
+                                    'imported' => $imported,
+                                    'skipped' => $skipped,
                                 ],
                             ))
+                            ->body($cacheInvalidationPending
+                                ? __('capell-url-manager::action.redirect_import_cache_pending')
+                                : implode(PHP_EOL, array_slice($plan->errors, 0, 5)))
                             ->send();
                     }),
                 Action::make('previewRedirectImport')
@@ -143,18 +156,20 @@ final class RedirectRulesTable
                     ->schema(self::importSchema())
                     ->action(function (array $data): void {
                         $csv = ResolveRedirectRulesCsvContentsAction::run(self::bindUploadedCsv($data));
-                        $result = PreviewRedirectRulesImportAction::run(ParseRedirectRulesCsvAction::run($csv));
+                        $source = new RedirectImportSourceData(ParseRedirectRulesCsvAction::run($csv));
+                        $plan = BuildRedirectImportPlanAction::run($source);
+                        $invalid = count($plan->invalidRowNumbers);
 
                         Notification::make()
-                            ->status($result->skipped === 0 ? 'success' : 'warning')
+                            ->status($invalid === 0 ? 'success' : 'warning')
                             ->title(__(
                                 'capell-url-manager::action.redirect_import_previewed',
                                 [
-                                    'valid' => $result->imported,
-                                    'invalid' => $result->skipped,
+                                    'valid' => $plan->totalRows - $invalid,
+                                    'invalid' => $invalid,
                                 ],
                             ))
-                            ->body(implode(PHP_EOL, array_slice($result->errors, 0, 5)))
+                            ->body(implode(PHP_EOL, array_slice($plan->errors, 0, 5)))
                             ->send();
                     }),
                 Action::make('exportRedirectRules')
@@ -253,22 +268,38 @@ final class RedirectRulesTable
      */
     private static function redirectRuleDataFromFormData(array $data): RedirectRuleData
     {
+        $matchType = self::backedEnumValue($data['match_type'] ?? null, RedirectMatchType::Exact->value);
+        $status = self::backedEnumValue($data['status'] ?? null, RedirectRuleStatus::Active->value);
+
         return new RedirectRuleData(
             sourceUrl: (string) ($data['source_url'] ?? ''),
             targetUrl: (string) ($data['target_url'] ?? ''),
             siteId: self::nullableInt($data['site_id'] ?? null),
             languageId: self::nullableInt($data['language_id'] ?? null),
             statusCode: self::nullableInt($data['status_code'] ?? null) ?? 301,
-            matchType: RedirectMatchType::from((string) ($data['match_type'] ?? RedirectMatchType::Exact->value)),
-            status: RedirectRuleStatus::from((string) ($data['status'] ?? RedirectRuleStatus::Active->value)),
+            matchType: RedirectMatchType::from($matchType),
+            status: RedirectRuleStatus::from($status),
             priority: self::nullableInt($data['priority'] ?? null) ?? 0,
             preserveQuery: (bool) ($data['preserve_query'] ?? true),
             notes: is_string($data['notes'] ?? null) && trim($data['notes']) !== '' ? $data['notes'] : null,
         );
     }
 
+    private static function backedEnumValue(mixed $value, string $default): string
+    {
+        if ($value instanceof BackedEnum) {
+            return (string) $value->value;
+        }
+
+        return is_string($value) && $value !== '' ? $value : $default;
+    }
+
     private static function nullableInt(mixed $value): ?int
     {
+        if ($value instanceof BackedEnum) {
+            $value = $value->value;
+        }
+
         if ($value === null || $value === '') {
             return null;
         }

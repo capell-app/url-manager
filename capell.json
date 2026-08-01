@@ -89,7 +89,10 @@
     },
     "settings": [],
     "actions": {
+        "applyRedirectImportPlan": "Capell\\UrlManager\\Actions\\ApplyRedirectImportPlanAction",
+        "auditRedirectRuleScopeKeyMigration": "Capell\\UrlManager\\Actions\\AuditRedirectRuleScopeKeyMigrationAction",
         "buildNotFoundRedirectSuggestions": "Capell\\UrlManager\\Actions\\BuildNotFoundRedirectSuggestionsAction",
+        "buildRedirectImportPlan": "Capell\\UrlManager\\Actions\\BuildRedirectImportPlanAction",
         "buildRedirectRulesCsv": "Capell\\UrlManager\\Actions\\BuildRedirectRulesCsvAction",
         "buildRedirectRulesCsvTemplate": "Capell\\UrlManager\\Actions\\BuildRedirectRulesCsvTemplateAction",
         "buildCanonicalUrl": "Capell\\UrlManager\\Actions\\BuildCanonicalUrlAction",
@@ -103,6 +106,7 @@
         "recordChangedUrlRedirect": "Capell\\UrlManager\\Actions\\RecordChangedUrlRedirectAction",
         "recordNotFoundOpportunity": "Capell\\UrlManager\\Actions\\RecordNotFoundOpportunityAction",
         "recordRedirectHit": "Capell\\UrlManager\\Actions\\RecordRedirectHitAction",
+        "retryRedirectImportCacheInvalidation": "Capell\\UrlManager\\Actions\\RetryRedirectImportCacheInvalidationAction",
         "resolveRedirectRule": "Capell\\UrlManager\\Actions\\ResolveRedirectRuleAction",
         "setNotFoundOpportunityStatus": "Capell\\UrlManager\\Actions\\SetNotFoundOpportunityStatusAction",
         "setRedirectRuleStatus": "Capell\\UrlManager\\Actions\\SetRedirectRuleStatusAction",
@@ -204,9 +208,49 @@
         "description": "URL Manager keeps your site's link equity intact when pages move or get renamed. It auto-creates redirects when a page URL changes, resolves exact, prefix, and regex rules on the live request, and tracks hit counts so you can see which redirects matter. Repeated 404s and SEO Suite broken-link findings surface as one-click redirect opportunities, with CSV import/export for bulk migrations. Built for editors and SEO teams who need redirect hygiene without touching server config.",
         "screenshots": [
             {
-                "path": "docs/screenshots/beta-contract.svg",
-                "alt": "Illustrative URL Manager Beta contract from old path through a 301 rule to the canonical destination",
-                "caption": "Illustrative Beta contract artwork: a redirect rule preserves query context, records the hit, and sends the request to its canonical path."
+                "path": "docs/screenshots/installed-rule-created.png",
+                "alt": "A redirect rule created through the installed URL Manager Filament admin",
+                "caption": "Create and manage a permanent redirect without touching server configuration."
+            },
+            {
+                "path": "docs/screenshots/installed-csv-preview.png",
+                "alt": "URL Manager installed CSV import preview reporting three valid rows",
+                "caption": "Preview bulk redirect migrations before committing any changes."
+            },
+            {
+                "path": "docs/screenshots/installed-csv-import.png",
+                "alt": "Exact 301, prefix 308, and 410 rules imported through URL Manager",
+                "caption": "Apply reviewed redirect maps in bulk with exact, prefix, and Gone outcomes."
+            },
+            {
+                "path": "docs/screenshots/installed-conflict-rejected.png",
+                "alt": "URL Manager warning that rejects a competing CSV redirect rule",
+                "caption": "Catch competing mappings before they become redirect conflicts."
+            },
+            {
+                "path": "docs/screenshots/installed-404-converted.png",
+                "alt": "A recurring 404 opportunity converted to a managed redirect",
+                "caption": "Turn recurring missing URLs into managed redirects from the 404 queue."
+            },
+            {
+                "path": "docs/screenshots/installed-active-rule-health.png",
+                "alt": "Active URL Manager rules with response codes, match types, statuses, and hit counts",
+                "caption": "Review redirect health and traffic across active 301, 308, and 410 rules."
+            },
+            {
+                "path": "docs/screenshots/public-301-response.png",
+                "alt": "Real installed-app public 301 response evidence",
+                "caption": "Serve exact permanent redirects through the live public route."
+            },
+            {
+                "path": "docs/screenshots/public-308-response.png",
+                "alt": "Real installed-app public 308 prefix response evidence",
+                "caption": "Preserve paths and query strings through method-safe prefix redirects."
+            },
+            {
+                "path": "docs/screenshots/public-410-response.png",
+                "alt": "Real installed-app public 410 Gone response evidence",
+                "caption": "Tell crawlers when retired content is permanently gone."
             }
         ],
         "categories": ["seo", "admin", "redirects"],

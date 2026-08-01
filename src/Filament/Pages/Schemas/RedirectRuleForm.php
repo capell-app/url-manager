@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Filament\Pages\Schemas;
 
+use BackedEnum;
 use Capell\UrlManager\Actions\PrepareRedirectRuleDataAction;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
@@ -91,22 +92,38 @@ final class RedirectRuleForm
 
     private static function redirectRuleDataFromFormState(Get $get): RedirectRuleData
     {
+        $matchType = self::backedEnumValue($get('match_type'), RedirectMatchType::Exact->value);
+        $status = self::backedEnumValue($get('status'), RedirectRuleStatus::Active->value);
+
         return new RedirectRuleData(
             sourceUrl: (string) ($get('source_url') ?? ''),
             targetUrl: (string) ($get('target_url') ?? ''),
             siteId: self::nullableInt($get('site_id')),
             languageId: self::nullableInt($get('language_id')),
             statusCode: self::nullableInt($get('status_code')) ?? 301,
-            matchType: RedirectMatchType::from((string) ($get('match_type') ?? RedirectMatchType::Exact->value)),
-            status: RedirectRuleStatus::from((string) ($get('status') ?? RedirectRuleStatus::Active->value)),
+            matchType: RedirectMatchType::from($matchType),
+            status: RedirectRuleStatus::from($status),
             priority: self::nullableInt($get('priority')) ?? 0,
             preserveQuery: (bool) ($get('preserve_query') ?? true),
             notes: is_string($get('notes')) && trim($get('notes')) !== '' ? $get('notes') : null,
         );
     }
 
+    private static function backedEnumValue(mixed $value, string $default): string
+    {
+        if ($value instanceof BackedEnum) {
+            return (string) $value->value;
+        }
+
+        return is_string($value) && $value !== '' ? $value : $default;
+    }
+
     private static function nullableInt(mixed $value): ?int
     {
+        if ($value instanceof BackedEnum) {
+            $value = $value->value;
+        }
+
         if ($value === null || $value === '') {
             return null;
         }

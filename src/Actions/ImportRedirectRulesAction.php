@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Actions;
 
 use Capell\UrlManager\Data\RedirectImportResultData;
+use Capell\UrlManager\Data\RedirectImportSourceData;
 use Capell\UrlManager\Data\RedirectRuleData;
-use Capell\UrlManager\Enums\RedirectMatchType;
-use Capell\UrlManager\Enums\RedirectRuleStatus;
-use InvalidArgumentException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
@@ -19,85 +17,71 @@ final class ImportRedirectRulesAction
     use AsFake;
     use AsObject;
 
-    /**
-     * @param  iterable<int, array<string, mixed>>  $rows
-     */
+    /** @param iterable<int, array<string, mixed>> $rows */
     public function handle(iterable $rows): RedirectImportResultData
     {
+        $sourceRows = $this->sourceRows($rows);
         $imported = 0;
         $skipped = 0;
         $errors = [];
 
-        foreach ($rows as $index => $row) {
+        foreach ($sourceRows as $index => $sourceRow) {
             try {
-                UpsertRedirectRuleAction::run(new RedirectRuleData(
-                    sourceUrl: $this->requiredString($row, 'source_url'),
-                    targetUrl: $this->targetUrl($row),
-                    siteId: $this->nullableInt($row['site_id'] ?? null),
-                    languageId: $this->nullableInt($row['language_id'] ?? null),
-                    statusCode: $this->nullableInt($row['status_code'] ?? null) ?? 301,
-                    matchType: RedirectMatchType::from((string) ($row['match_type'] ?? RedirectMatchType::Exact->value)),
-                    status: RedirectRuleStatus::from((string) ($row['status'] ?? RedirectRuleStatus::Active->value)),
-                    priority: $this->nullableInt($row['priority'] ?? null) ?? 0,
-                    preserveQuery: (bool) ($row['preserve_query'] ?? true),
-                    notes: is_string($row['notes'] ?? null) ? $row['notes'] : null,
-                ));
+                $plan = BuildRedirectImportPlanAction::run(new RedirectImportSourceData([$sourceRow]));
 
+                if ($plan->invalidRowNumbers !== []) {
+                    $skipped++;
+
+                    foreach ($plan->errors as $error) {
+                        $errors[] = $this->rowError($index + 1, preg_replace('/^Row 1: /', '', $error) ?? $error);
+                    }
+
+                    continue;
+                }
+
+                $normalizedRow = $plan->rows[0];
+                UpsertRedirectRuleAction::run(new RedirectRuleData(
+                    sourceUrl: $normalizedRow->sourceUrl,
+                    targetUrl: $normalizedRow->targetUrl,
+                    siteId: $normalizedRow->siteId,
+                    languageId: $normalizedRow->languageId,
+                    statusCode: $normalizedRow->statusCode,
+                    matchType: $normalizedRow->matchType,
+                    status: $normalizedRow->status,
+                    priority: $normalizedRow->priority,
+                    preserveQuery: $normalizedRow->preserveQuery,
+                    notes: $normalizedRow->notes,
+                ));
                 $imported++;
             } catch (Throwable $throwable) {
                 $skipped++;
-                $errors[] = (string) __('capell-url-manager::validation.csv_row_error', [
-                    'row' => $index + 1,
-                    'message' => $throwable->getMessage(),
-                ]);
+                $errors[] = $this->rowError($index + 1, $throwable->getMessage());
             }
         }
 
-        return new RedirectImportResultData($imported, $skipped, $errors);
+        return new RedirectImportResultData(
+            imported: $imported,
+            skipped: $skipped,
+            errors: $errors,
+        );
     }
 
     /**
-     * @param  array<string, mixed>  $row
+     * @param  iterable<int, array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
      */
-    private function requiredString(array $row, string $key): string
+    private function sourceRows(iterable $rows): array
     {
-        $value = $row[$key] ?? null;
-
-        if (! is_string($value) || trim($value) === '') {
-            throw new InvalidArgumentException((string) __('capell-url-manager::validation.csv_required_field', [
-                'field' => $key,
-            ]));
-        }
-
-        return $value;
+        return is_array($rows)
+            ? array_values($rows)
+            : array_values(iterator_to_array($rows, false));
     }
 
-    /**
-     * @param  array<string, mixed>  $row
-     */
-    private function targetUrl(array $row): string
+    private function rowError(int $rowNumber, string $message): string
     {
-        $statusCode = $this->nullableInt($row['status_code'] ?? null) ?? 301;
-
-        if ($statusCode === 410) {
-            $value = $row['target_url'] ?? null;
-
-            return is_string($value) ? $value : '';
-        }
-
-        return $this->requiredString($row, 'target_url');
-    }
-
-    private function nullableInt(mixed $value): ?int
-    {
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        if (is_int($value)) {
-            return $value;
-        }
-
-        return is_numeric($value) ? (int) $value : null;
+        return (string) __('capell-url-manager::validation.csv_row_error', [
+            'row' => $rowNumber,
+            'message' => $message,
+        ]);
     }
 }

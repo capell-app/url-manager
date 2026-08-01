@@ -21,6 +21,7 @@ use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Support\Redirects\UrlManagerRedirectResolver;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Override;
 use Spatie\LaravelPackageTools\Package;
@@ -45,7 +46,16 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
                 '2026_05_31_000002_create_url_manager_redirect_hits_table',
                 '2026_05_31_000003_create_url_manager_not_found_opportunities_table',
                 '2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table',
+                '2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table',
             ]);
+    }
+
+    #[Override]
+    public function registeringPackage(): void
+    {
+        parent::registeringPackage();
+
+        $this->registerNotFoundCaptureMiddleware();
     }
 
     #[Override]
@@ -55,8 +65,8 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
             ->registerModels()
             ->registerProtectedTables()
             ->registerRedirectResolver()
-            ->registerNotFoundCaptureMiddleware()
             ->registerChangedUrlListener()
+            ->registerRetentionSchedule()
             ->registerAdminPages();
     }
 
@@ -112,15 +122,24 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
         return $this;
     }
 
+    private function registerRetentionSchedule(): self
+    {
+        return $this->registerSchedule(static function (Schedule $schedule): void {
+            $schedule->command('url-manager:prune-hits')
+                ->daily()
+                ->withoutOverlapping();
+        });
+    }
+
     private function registerNotFoundCaptureMiddleware(): self
     {
         if (! class_exists(FrontendRouteMiddlewareRegistry::class)) {
             return $this;
         }
 
-        $configure = static fn (FrontendRouteMiddlewareRegistry $registry): FrontendRouteMiddlewareRegistry => $registry->append([
-            ServeGoneRedirectRuleMiddleware::class,
+        $configure = static fn (FrontendRouteMiddlewareRegistry $registry): FrontendRouteMiddlewareRegistry => $registry->insertBefore('frontend.resolve', [
             RecordNotFoundOpportunityMiddleware::class,
+            ServeGoneRedirectRuleMiddleware::class,
         ]);
 
         $this->app->afterResolving(FrontendRouteMiddlewareRegistry::class, $configure);
