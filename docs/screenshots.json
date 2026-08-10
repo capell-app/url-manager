@@ -313,6 +313,30 @@
             "notes": "Supplementary deterministic documentation fixture; real 301, 308, and 410 HTTP evidence remains required.",
             "screenshotPath": "packages/url-manager/docs/screenshots/public-redirect-and-gone-output.png",
             "useCase": "A visitor or crawler receives the configured URL response while implementation details stay hidden."
+        },
+        {
+            "id": "url-manager-admin-sidebar-menu-open",
+            "title": "Redirect rule created in the installed Filament admin with admin sidebar menu open.",
+            "package": "url-manager",
+            "surface": "admin",
+            "targetType": "admin-url",
+            "target": "RedirectRulesPage/create",
+            "url": "/url-manager/redirects",
+            "scenario": "admin-index",
+            "colorSchemes": ["light"],
+            "user": "admin",
+            "required": false,
+            "requiresPackages": ["capell-app/url-manager"],
+            "evidenceKind": "installed-app-filament-capture",
+            "notes": "Captured after submitting the real Create redirect action in a freshly installed local Capell application. Capture this same admin surface with the fully collapsible sidebar opened.",
+            "screenshotPath": "packages/url-manager/docs/screenshots/url-manager-admin-sidebar-menu-open.png",
+            "useCase": "An editor creates a managed redirect through the installed URL Manager admin.",
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                }
+            ]
         }
     ]
 }

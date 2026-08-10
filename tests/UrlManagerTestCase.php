@@ -6,6 +6,7 @@ namespace Capell\UrlManager\Tests;
 
 use Aimeos\Nestedset\NestedSetServiceProvider;
 use Capell\Core\Macros\BlueprintMacros;
+use Capell\Core\Providers\CapellServiceProvider;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Orchestra\Testbench\TestCase;
 use Override;
 use RuntimeException;
@@ -38,6 +40,7 @@ class UrlManagerTestCase extends TestCase
     protected function getPackageProviders(mixed $app): array
     {
         return [
+            CapellServiceProvider::class,
             NestedSetServiceProvider::class,
         ];
     }
@@ -79,9 +82,9 @@ class UrlManagerTestCase extends TestCase
             return self::$databasePath;
         }
 
-        $databasePath = tempnam(sys_get_temp_dir(), 'capell-url-manager-tests-');
+        $databasePath = sys_get_temp_dir() . '/capell-url-manager-tests-' . bin2hex(random_bytes(16)) . '.sqlite';
 
-        if (! is_string($databasePath)) {
+        if (file_put_contents($databasePath, '', LOCK_EX) === false) {
             throw new RuntimeException('Unable to create the URL Manager test database.');
         }
 
@@ -156,6 +159,10 @@ class UrlManagerTestCase extends TestCase
 
                 if (Schema::hasColumn('sites', 'blueprint_id')) {
                     $site['blueprint_id'] = 1;
+                }
+
+                if (Schema::hasColumn('sites', 'uuid')) {
+                    $site['uuid'] = Str::uuid()->toString();
                 }
 
                 if (Schema::hasColumn('sites', 'theme_id')) {
