@@ -54,6 +54,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Convert 404 opportunity to redirect action (frontend, supplementary documentation fixture).
 - Redirect conflict validation error (frontend, supplementary documentation fixture).
 - Public redirect and gone response output (public, supplementary documentation fixture).
+- Redirect rule created in the installed Filament admin with admin sidebar menu open (admin, supplementary evidence).
 
 Required evidence comes from installed application surfaces or asserted runtime responses. Supplementary documentation fixtures explain additional states but do not replace that proof.
 
