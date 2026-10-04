@@ -26,12 +26,16 @@ class UrlManagerTestCase extends TestCase
 
     private static ?string $databasePath = null;
 
-    protected function setUp(): void
+    /** @return array<class-string, class-string> */
+    #[Override]
+    protected function setUpTraits(): array
     {
-        parent::setUp();
+        $traits = parent::setUpTraits();
         Lang::addNamespace('capell-url-manager', __DIR__ . '/../resources/lang');
         config(['capell-url-manager' => require __DIR__ . '/../config/capell-url-manager.php']);
         $this->seedUrlManagerFixtureRelations();
+
+        return $traits;
     }
 
     /**
@@ -78,6 +82,13 @@ class UrlManagerTestCase extends TestCase
         $migrator->path(__DIR__ . '/../database/migrations');
     }
 
+    protected function beforeTruncatingDatabase(): void
+    {
+        // migrate:fresh can remove tables cached by an earlier package schema.
+        // File-backed SQLite survives application boots, but that table list does not.
+        static::$allTables = [];
+    }
+
     private function databasePath(): string
     {
         if (self::$databasePath !== null) {
@@ -92,7 +103,18 @@ class UrlManagerTestCase extends TestCase
 
         self::$databasePath = $databasePath;
 
-        register_shutdown_function(static function () use ($databasePath): void {
+        $creatorPid = getmypid();
+
+        if ($creatorPid === false) {
+            throw new RuntimeException('Unable to identify the URL Manager database owner.');
+        }
+
+        register_shutdown_function(static function () use ($databasePath, $creatorPid): void {
+            // Forked children inherit callbacks but do not own the parent's database.
+            if (getmypid() !== $creatorPid) {
+                return;
+            }
+
             if (is_file($databasePath)) {
                 unlink($databasePath);
             }

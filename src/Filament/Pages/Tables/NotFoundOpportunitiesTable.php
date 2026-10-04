@@ -27,6 +27,8 @@ final class NotFoundOpportunitiesTable
     {
         return $table
             ->query(fn (): Builder => NotFoundOpportunity::query())
+            ->emptyStateHeading(__('capell-url-manager::generic.not_found_opportunities_empty'))
+            ->emptyStateDescription(__('capell-url-manager::generic.not_found_opportunities_empty_description'))
             ->columns([
                 TextColumn::make('source_url')
                     ->label(__('capell-url-manager::table.source_url'))

@@ -10,8 +10,6 @@ URL Manager adds redirect rules, redirect-hit records, and not-found opportuniti
 
 Administrators manage redirects and review not-found paths in Filament, while frontend middleware applies gone rules and records eligible misses.
 
-Evidence: [`src/Actions/ResolveRedirectRuleAction.php`](src/Actions/ResolveRedirectRuleAction.php), [`src/Actions/RecordChangedUrlRedirectAction.php`](src/Actions/RecordChangedUrlRedirectAction.php), [`src/Actions/ConvertNotFoundOpportunityToRedirectAction.php`](src/Actions/ConvertNotFoundOpportunityToRedirectAction.php), [`src/Providers/UrlManagerServiceProvider.php`](src/Providers/UrlManagerServiceProvider.php), [`src/Filament/Pages/RedirectRulesPage.php`](src/Filament/Pages/RedirectRulesPage.php), [`src/Filament/Pages/NotFoundOpportunitiesPage.php`](src/Filament/Pages/NotFoundOpportunitiesPage.php), [`src/Http/Middleware/RecordNotFoundOpportunityMiddleware.php`](src/Http/Middleware/RecordNotFoundOpportunityMiddleware.php), [`src/Http/Middleware/ServeGoneRedirectRuleMiddleware.php`](src/Http/Middleware/ServeGoneRedirectRuleMiddleware.php).
-
 Status details:
 
 - Status: Available
@@ -27,17 +25,15 @@ Status details:
 
 **For teams:** Site teams can preserve useful old links and turn real 404 traffic into deliberate redirect decisions.
 
-Evidence: [`src/Actions/ResolveRedirectRuleAction.php`](src/Actions/ResolveRedirectRuleAction.php), [`src/Actions/RecordChangedUrlRedirectAction.php`](src/Actions/RecordChangedUrlRedirectAction.php), [`tests/Unit/Actions/RedirectRuleActionsTest.php`](tests/Unit/Actions/RedirectRuleActionsTest.php), [`tests/Unit/Actions/RedirectIntegrationActionsTest.php`](tests/Unit/Actions/RedirectIntegrationActionsTest.php), [`src/Filament/Pages/NotFoundOpportunitiesPage.php`](src/Filament/Pages/NotFoundOpportunitiesPage.php), [`src/Actions/ConvertNotFoundOpportunityToRedirectAction.php`](src/Actions/ConvertNotFoundOpportunityToRedirectAction.php), [`tests/Unit/Http/RecordNotFoundOpportunityMiddlewareTest.php`](tests/Unit/Http/RecordNotFoundOpportunityMiddlewareTest.php).
-
 ## Screens And Workflow
 
 Screenshot contract: `docs/screenshots.json`.
 
-![Redirect rule created in the installed Filament admin](docs/screenshots/installed-rule-created.png)
+![Saved redirect rule in the installed Filament admin](docs/screenshots/installed-rule-created.png)
 
 ![CSV redirect import preview in the installed Filament admin](docs/screenshots/installed-csv-preview.png)
 
-- Redirect rule created in the installed Filament admin (admin, required authentic evidence).
+- Saved redirect rule in the installed Filament admin (admin, required authentic evidence).
 - CSV redirect import preview in the installed Filament admin (admin, required authentic evidence).
 - CSV redirects imported in the installed Filament admin (admin, required authentic evidence).
 - Conflicting CSV redirect rejected in the installed Filament admin (admin, required authentic evidence).
@@ -75,6 +71,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - `packages/url-manager/database/migrations/2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`
 - `packages/url-manager/database/migrations/2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`
 - `packages/url-manager/database/migrations/2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`
+- `packages/url-manager/database/migrations/2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager.php`
 
 ### Models
 
@@ -115,6 +112,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - `NormalizeManagedUrlAction`
 - `ParseRedirectRulesCsvAction`
 - `PrepareRedirectRuleDataAction`
+- `PrepareSavedRuleScreenshotAction`
 - `PreviewRedirectRulesImportAction`
 - `PruneNotFoundOpportunitiesAction`
 - `PruneRedirectHitsAction`
@@ -189,6 +187,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - `admin-page: Capell\UrlManager\Manifest\RedirectRulesPageContribution`
 - `console-command: Capell\UrlManager\Manifest\UrlManagerConsoleCommandsContribution`
 - `health-check: Capell\UrlManager\Manifest\UrlManagerHealthContribution`
+- `migration: Capell\UrlManager\Manifest\UrlManagerMigrationsContribution`
 - `model: Capell\UrlManager\Manifest\UrlManagerModelsContribution`
 - `scheduled-job: Capell\UrlManager\Manifest\UrlManagerRetentionScheduleContribution`
 
@@ -206,7 +205,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - Required tables: `url_manager_redirect_rules`, `url_manager_redirect_hits`, `url_manager_not_found_opportunities`.
 - Models: `NotFoundOpportunity`, `RedirectHit`, `RedirectRule`.
 - Core record references in migrations: `sites via site_id`, `languages via language_id`.
-- Migration files: `2026_05_31_000001_create_url_manager_redirect_rules_table.php`, `2026_05_31_000002_create_url_manager_redirect_hits_table.php`, `2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`, `2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`, `2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`.
+- Migration files: `2026_05_31_000001_create_url_manager_redirect_rules_table.php`, `2026_05_31_000002_create_url_manager_redirect_hits_table.php`, `2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`, `2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`, `2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`, `2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; retention is scheduled through `url-manager:prune-hits` (daily; registered by the package provider).
 
@@ -245,7 +244,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 ## Quick Start
 
 1. Install the package: `composer require capell-app/url-manager`.
-2. Open the package admin surface at `/url-manager/redirects` and confirm URL Manager is available.
+2. Open the package admin surface at `/admin/url-manager/redirects` and confirm URL Manager is available.
 
 ## Next Steps
 
@@ -261,6 +260,5 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
 - Related packages: [Migration Assistant](../migration-assistant/README.md), [Seo Suite](../seo-suite/README.md), [Site Discovery](../site-discovery/README.md), [Wordpress Importer](../wordpress-importer/README.md).
-- Focused tests: `vendor/bin/pest packages/url-manager/tests --configuration=phpunit.xml`.
 
 <!-- prettier-ignore-end -->

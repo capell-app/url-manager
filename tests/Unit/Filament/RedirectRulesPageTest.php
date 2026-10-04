@@ -17,10 +17,12 @@ use Capell\UrlManager\Actions\DeleteRedirectRuleAction;
 use Capell\UrlManager\Actions\ImportRedirectRulesAction;
 use Capell\UrlManager\Actions\ParseRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\PreviewRedirectRulesImportAction;
+use Capell\UrlManager\Actions\RecordNotFoundOpportunityAction;
 use Capell\UrlManager\Actions\ResolveRedirectRulesCsvContentsAction;
 use Capell\UrlManager\Actions\SetRedirectRuleStatusAction;
 use Capell\UrlManager\Actions\UpdateRedirectRuleAction;
 use Capell\UrlManager\Actions\UpsertRedirectRuleAction;
+use Capell\UrlManager\Data\NotFoundOpportunityData;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
 use Capell\UrlManager\Enums\RedirectRuleStatus;
@@ -30,9 +32,11 @@ use Capell\UrlManager\Filament\Pages\RedirectRulesPage;
 use Capell\UrlManager\Filament\Pages\Tables\RedirectRulesTable;
 use Capell\UrlManager\Http\Middleware\RecordNotFoundOpportunityMiddleware;
 use Capell\UrlManager\Http\Middleware\ServeGoneRedirectRuleMiddleware;
+use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
 use Capell\UrlManager\Support\Redirects\UrlManagerRedirectResolver;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -254,6 +258,32 @@ it('configures the redirect rules table with import export and lifecycle actions
         ->toBe('desc');
 });
 
+it('uses filter-safe empty-state copy when a status filter excludes an existing redirect', function (): void {
+    $active = UpsertRedirectRuleAction::run(new RedirectRuleData(
+        sourceUrl: '/legacy',
+        targetUrl: '/current',
+        statusCode: 301,
+        status: RedirectRuleStatus::Active,
+    ));
+    $table = RedirectRulesPage::table(Table::make(resolve(RedirectRulesPage::class)));
+    $tableQuery = $table->getQuery();
+    $statusFilter = $table->getFilters()['status'] ?? null;
+
+    if (! $tableQuery instanceof Builder || ! $statusFilter instanceof SelectFilter) {
+        throw new RuntimeException('Expected the redirect-rules table query and status filter.');
+    }
+
+    $visibleIds = (clone $tableQuery)->pluck('id')->all();
+    $filteredQuery = $statusFilter->apply($tableQuery, ['value' => RedirectRuleStatus::Inactive->value]);
+
+    expect($visibleIds)->toContain($active->getKey())
+        ->and($filteredQuery->pluck('id')->all())->toBe([])
+        ->and(RedirectRule::query()->count())->toBe(1)
+        ->and($table->getEmptyStateHeading())->toBe('No redirect rules found')
+        ->and($table->getEmptyStateDescription())
+        ->toBe('No redirect rules match the current selection. Try adjusting your search or filters.');
+});
+
 it('normalizes redirect rule form state into typed data for table actions', function (): void {
     $method = new ReflectionMethod(RedirectRulesTable::class, 'redirectRuleDataFromFormData');
 
@@ -317,6 +347,48 @@ it('configures the not found opportunities table with conversion and triage acti
         ->toBe('hit_count')
         ->and($table->getDefaultSortDirection())
         ->toBe('desc');
+});
+
+it('uses clear copy for an initially empty not found opportunities table', function (): void {
+    $table = NotFoundOpportunitiesPage::table(Table::make(resolve(NotFoundOpportunitiesPage::class)));
+    $query = $table->getQuery();
+
+    throw_unless($query instanceof Builder, RuntimeException::class, 'Expected not found opportunities table to expose an Eloquent query.');
+
+    expect($query->count())->toBe(0)
+        ->and($table->getEmptyStateHeading())->toBe('No 404 opportunities found')
+        ->and($table->getEmptyStateDescription())
+        ->toBe('No 404 opportunities match the current selection. Try adjusting your search or filters.');
+});
+
+it('uses the same clear copy when global search excludes an existing opportunity', function (): void {
+    $opportunity = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(
+        sourceUrl: '/missing-from-search',
+        suggestedTargetUrl: '/current',
+    ));
+    $page = resolve(NotFoundOpportunitiesPage::class);
+    $page->tableSearch = 'not-present';
+
+    $table = NotFoundOpportunitiesPage::table(Table::make($page));
+    new ReflectionProperty($page, 'table')->setValue($page, $table);
+    $query = $table->getQuery();
+    $applySearch = new ReflectionMethod($page, 'applySearchToTableQuery');
+
+    throw_unless($query instanceof Builder, RuntimeException::class, 'Expected not found opportunities table to expose an Eloquent query.');
+
+    /** @var Builder<NotFoundOpportunity> $noMatchQuery */
+    $noMatchQuery = $applySearch->invoke($page, clone $query);
+    $page->tableSearch = 'missing-from-search';
+    /** @var Builder<NotFoundOpportunity> $matchQuery */
+    $matchQuery = $applySearch->invoke($page, clone $query);
+
+    expect($matchQuery->pluck('id')->all())->toContain($opportunity->getKey())
+        ->and($noMatchQuery->pluck('id')->all())->not->toContain($opportunity->getKey())
+        ->and($noMatchQuery->count())->toBe(0)
+        ->and(NotFoundOpportunity::query()->count())->toBe(1)
+        ->and($table->getEmptyStateHeading())->toBe('No 404 opportunities found')
+        ->and($table->getEmptyStateDescription())
+        ->toBe('No 404 opportunities match the current selection. Try adjusting your search or filters.');
 });
 
 it('registers installed package admin pages and frontend redirect resolver behavior', function (): void {

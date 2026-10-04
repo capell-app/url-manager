@@ -51,6 +51,8 @@ final class RedirectRulesTable
     {
         return $table
             ->query(fn (): Builder => RedirectRule::query())
+            ->emptyStateHeading(__('capell-url-manager::generic.redirects_empty'))
+            ->emptyStateDescription(__('capell-url-manager::generic.redirects_empty_description'))
             ->columns([
                 TextColumn::make('source_url')
                     ->label(__('capell-url-manager::table.route'))
