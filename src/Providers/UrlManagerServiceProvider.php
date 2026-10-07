@@ -34,12 +34,15 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
 
     public static PackageTypeEnum $type = PackageTypeEnum::Plugin;
 
+    private bool $installedRuntimeBooted = false;
+
     #[Override]
     public function configurePackage(Package $package): void
     {
         $package
             ->name(self::$name)
             ->hasConfigFile('capell-url-manager')
+            ->hasViews(self::$name)
             ->hasTranslations()
             ->hasCommand(PruneRedirectHitsCommand::class)
             ->hasMigrations([
@@ -53,23 +56,25 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
     }
 
     #[Override]
-    public function registeringPackage(): void
-    {
-        parent::registeringPackage();
-
-        $this->registerNotFoundCaptureMiddleware();
-    }
-
-    #[Override]
     protected function bootInstalledPackage(): self
     {
-        return $this
+        if ($this->installedRuntimeBooted) {
+            return $this;
+        }
+
+        $this
+            // Recovery middleware queries package tables, which only exist after installation.
+            ->registerNotFoundCaptureMiddleware()
             ->registerModels()
             ->registerProtectedTables()
             ->registerRedirectResolver()
             ->registerChangedUrlListener()
             ->registerRetentionSchedule()
             ->registerAdminPages();
+
+        $this->installedRuntimeBooted = true;
+
+        return $this;
     }
 
     private function registerModels(): self

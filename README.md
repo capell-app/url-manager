@@ -39,9 +39,6 @@ Screenshot contract: `docs/screenshots.json`.
 - Conflicting CSV redirect rejected in the installed Filament admin (admin, required authentic evidence).
 - 404 opportunity converted to a redirect in the installed Filament admin (admin, required authentic evidence).
 - Active redirect rule health in the installed Filament admin (admin, required authentic evidence).
-- Installed-app public 301 response (public, required authentic evidence).
-- Installed-app public 308 response (public, required authentic evidence).
-- Installed-app public 410 response (public, required authentic evidence).
 - Create and edit redirect rule form (frontend, supplementary documentation fixture).
 - Redirect import workflow (frontend, supplementary documentation fixture).
 - Redirect export workflow (frontend, supplementary documentation fixture).

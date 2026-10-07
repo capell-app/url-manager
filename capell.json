@@ -248,21 +248,6 @@
                 "path": "docs/screenshots/installed-active-rule-health.png",
                 "alt": "Active URL Manager rules with response codes, match types, statuses, and hit counts",
                 "caption": "Review redirect health and traffic across active 301, 308, and 410 rules."
-            },
-            {
-                "path": "docs/screenshots/public-301-response.png",
-                "alt": "Real installed-app public 301 response evidence",
-                "caption": "Serve exact permanent redirects through the live public route."
-            },
-            {
-                "path": "docs/screenshots/public-308-response.png",
-                "alt": "Real installed-app public 308 prefix response evidence",
-                "caption": "Preserve paths and query strings through method-safe prefix redirects."
-            },
-            {
-                "path": "docs/screenshots/public-410-response.png",
-                "alt": "Real installed-app public 410 Gone response evidence",
-                "caption": "Tell crawlers when retired content is permanently gone."
             }
         ],
         "categories": ["seo", "admin", "redirects"],

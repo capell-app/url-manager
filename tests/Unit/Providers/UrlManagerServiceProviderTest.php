@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\PackageRegistry\CapellPackageRegistry;
+use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
+use Capell\UrlManager\Http\Middleware\RecordNotFoundOpportunityMiddleware;
+use Capell\UrlManager\Http\Middleware\ServeGoneRedirectRuleMiddleware;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
@@ -24,3 +27,42 @@ it('registers daily non-overlapping URL Manager retention pruning', function ():
         ->and($event?->expression)->toBe('0 0 * * *')
         ->and($event?->withoutOverlapping)->toBeTrue();
 });
+
+it('keeps frontend recovery middleware out of uninstalled runtimes', function (bool $alreadyResolved): void {
+    app()->singletonIf(CapellPackageRegistry::class);
+    CapellCore::forcePackageInstalled(UrlManagerServiceProvider::$packageName, false);
+    app()->singleton(FrontendRouteMiddlewareRegistry::class);
+
+    if ($alreadyResolved) {
+        resolve(FrontendRouteMiddlewareRegistry::class);
+    }
+
+    app()->register(UrlManagerServiceProvider::class, force: true);
+
+    expect(resolve(FrontendRouteMiddlewareRegistry::class)->all())
+        ->not->toContain(RecordNotFoundOpportunityMiddleware::class, ServeGoneRedirectRuleMiddleware::class);
+})->with([false, true]);
+
+it('registers installed frontend recovery middleware before page resolution', function (bool $alreadyResolved): void {
+    app()->singletonIf(CapellPackageRegistry::class);
+    CapellCore::forcePackageInstalled(UrlManagerServiceProvider::$packageName);
+    app()->singleton(FrontendRouteMiddlewareRegistry::class);
+
+    if ($alreadyResolved) {
+        resolve(FrontendRouteMiddlewareRegistry::class);
+    }
+
+    app()->register(UrlManagerServiceProvider::class, force: true);
+    $middleware = resolve(FrontendRouteMiddlewareRegistry::class)->all();
+    $recordNotFoundPosition = array_search(RecordNotFoundOpportunityMiddleware::class, $middleware, true);
+    $serveGonePosition = array_search(ServeGoneRedirectRuleMiddleware::class, $middleware, true);
+    $frontendResolvePosition = array_search('frontend.resolve', $middleware, true);
+
+    if (! is_int($recordNotFoundPosition) || ! is_int($serveGonePosition) || ! is_int($frontendResolvePosition)) {
+        throw new RuntimeException('Expected installed URL Manager recovery middleware.');
+    }
+
+    expect($middleware)->toContain(RecordNotFoundOpportunityMiddleware::class, ServeGoneRedirectRuleMiddleware::class)
+        ->and($recordNotFoundPosition)->toBeLessThan($serveGonePosition)
+        ->and($serveGonePosition)->toBeLessThan($frontendResolvePosition);
+})->with([false, true]);

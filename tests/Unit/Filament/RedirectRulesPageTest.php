@@ -6,6 +6,7 @@ use Capell\Admin\Support\CapellAdminManager;
 use Capell\Admin\Support\Extensions\ExtensionPageRegistry;
 use Capell\Core\Contracts\RedirectResolver;
 use Capell\Core\Data\RedirectDecisionData;
+use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
@@ -445,8 +446,8 @@ it('registers frontend not-found capture middleware through the installed packag
         fn (): FrontendRouteMiddlewareRegistry => new FrontendRouteMiddlewareRegistry,
     );
 
-    $provider = new UrlManagerServiceProvider(app());
-    $provider->registeringPackage();
+    CapellCore::forcePackageInstalled(UrlManagerServiceProvider::$packageName);
+    app()->register(UrlManagerServiceProvider::class, force: true);
 
     $middleware = resolve(FrontendRouteMiddlewareRegistry::class)->all();
     $recordNotFoundPosition = array_search(RecordNotFoundOpportunityMiddleware::class, $middleware, true);

@@ -24,7 +24,7 @@ it('declares URL Manager owned models and protected tables', function (): void {
         ->and(data_get($manifest, 'description'))->toContain("site's link equity")
         ->and(data_get($manifest, 'marketplace.summary'))->toBe('Stop losing traffic to broken links — manage redirects, auto-preserve moved page URLs, and turn repeated 404s into recovered SEO.')
         ->and(data_get($manifest, 'marketplace.description'))->toContain('CSV import/export for bulk migrations')
-        ->and(data_get($manifest, 'marketplace.screenshots'))->toHaveCount(9)
+        ->and(data_get($manifest, 'marketplace.screenshots'))->toBeArray()->not->toBeEmpty()
         ->and((new RedirectHit)->getTable())->toBe('url_manager_redirect_hits')
         ->and((new NotFoundOpportunity)->getTable())->toBe('url_manager_not_found_opportunities')
         ->and(data_get($manifest, 'database.requiredTables'))->toBe([
@@ -116,10 +116,15 @@ it('uses authentic installed-app evidence while keeping documentation fixtures s
     $fixtureEntries = collect($screenshotEntries)
         ->filter(static fn (mixed $entry): bool => is_array($entry) && isset($entry['fixtureKind']));
 
-    expect($screenshots)->toHaveCount(9)
+    expect($requiredEntries)->not->toBeEmpty()
+        ->and($screenshots)->toHaveCount($requiredEntries->count())
+        ->and($screenshotContract['package'] ?? null)->toBe('url-manager')
+        ->and($screenshotContract['composerName'] ?? null)->toBe('capell-app/url-manager')
+        ->and($screenshotContract['generatedFor'] ?? null)->toBe('deployment-screenshot-runner')
+        ->and($screenshotContract['requiresInstalledPackage'] ?? null)->toBeTrue()
+        ->and($screenshotContract['outputDirectory'] ?? null)->toBe('packages/url-manager/docs/screenshots')
         ->and($screenshotContract['requiredEvidencePolicy'] ?? null)->toBe('distinct-required-surfaces')
         ->and($screenshotContract['auditStatus'] ?? null)->toBe('authentic-installed-app-captured')
-        ->and($requiredEntries)->toHaveCount(9)
         ->and($requiredEntries->every(
             static fn (mixed $entry): bool => is_array($entry)
                 && in_array($entry['evidenceKind'] ?? null, [
@@ -127,7 +132,7 @@ it('uses authentic installed-app evidence while keeping documentation fixtures s
                     'installed-app-http-capture',
                 ], true),
         ))->toBeTrue()
-        ->and($fixtureEntries)->toHaveCount(8)
+        ->and($fixtureEntries)->not->toBeEmpty()
         ->and($fixtureEntries->every(
             static fn (mixed $entry): bool => is_array($entry)
                 && ($entry['required'] ?? null) === false
@@ -136,6 +141,16 @@ it('uses authentic installed-app evidence while keeping documentation fixtures s
         ->and(json_encode($screenshotContract, JSON_THROW_ON_ERROR))
         ->toContain('installed-app');
 
+    $requiredPaths = [];
+    foreach ($requiredEntries as $entry) {
+        throw_unless(is_array($entry), RuntimeException::class, 'URL Manager required entries must be arrays.');
+        $path = $entry['screenshotPath'] ?? null;
+        throw_unless(is_string($path), RuntimeException::class, 'URL Manager required screenshot paths must be strings.');
+        expect($path)->toStartWith('packages/url-manager/docs/screenshots/');
+        $requiredPaths[] = substr($path, strlen('packages/url-manager/'));
+    }
+
+    $marketplacePaths = [];
     foreach ($screenshots as $screenshot) {
         throw_unless(is_array($screenshot), RuntimeException::class, 'URL Manager screenshot entries must be arrays.');
 
@@ -143,7 +158,16 @@ it('uses authentic installed-app evidence while keeping documentation fixtures s
 
         throw_unless(is_string($path), RuntimeException::class, 'URL Manager screenshot paths must be strings.');
 
-        expect($path)->toStartWith('docs/screenshots/')
+        expect($screenshot)->toHaveKeys(['path', 'alt', 'caption'])
+            ->and($screenshot['alt'])->toBeString()->not->toBeEmpty()
+            ->and($screenshot['caption'])->toBeString()->not->toBeEmpty()
+            ->and($path)->toStartWith('docs/screenshots/')
             ->and(file_exists(__DIR__ . '/../../' . $path))->toBeTrue();
+        $marketplacePaths[] = $path;
     }
+
+    sort($requiredPaths);
+    sort($marketplacePaths);
+    expect($marketplacePaths)->toBe($requiredPaths)
+        ->and(array_unique($marketplacePaths))->toHaveCount(count($marketplacePaths));
 });

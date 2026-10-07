@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('referer_url', 2048)->nullable();
             $table->char('user_agent_hash', 64)->nullable();
             $table->char('ip_hash', 64)->nullable();
-            $table->timestamp('hit_at');
+            $table->dateTime('hit_at');
             $table->timestamps();
 
             $table->index(['redirect_rule_id', 'hit_at']);
