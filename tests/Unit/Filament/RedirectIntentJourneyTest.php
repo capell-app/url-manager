@@ -50,7 +50,11 @@ it('hydrates the intent without changing an existing exact response code', funct
     $schema->fill(['source_url' => '/old', 'target_url' => '/new', 'status_code' => $status]);
 
     $state = $schema->getRawState();
-    expect(data_get($state, 'status_code'))->toBe($status)
+    $code = collect($schema->getFlatComponents(withHidden: true))
+        ->first(fn ($field): bool => $field instanceof Select && $field->getName() === 'status_code');
+    throw_unless($code instanceof Select, RuntimeException::class, 'Expected the exact response code control.');
+
+    expect($code->getState())->toBe(RedirectStatusCode::from($status))
         ->and(data_get($state, 'outcome'))->toBe(RedirectOutcome::forStatusCode($status)->value);
 })->with([301, 302, 307, 308, 410]);
 

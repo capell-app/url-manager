@@ -198,7 +198,8 @@
             "evidenceKind": "installed-app-filament-capture",
             "notes": "Captured after the real Convert to redirect action marked the selected 404 opportunity Converted and created its rule.",
             "screenshotPath": "packages/url-manager/docs/screenshots/installed-404-converted.png",
-            "useCase": "An SEO manager turns a recurring missing URL into a managed redirect."
+            "useCase": "An SEO manager turns a recurring missing URL into a managed redirect.",
+            "expectedState": "not-found"
         },
         {
             "id": "installed-active-rule-health",
@@ -325,7 +326,8 @@
             "fixtureKind": "documentation-outcome-fixture",
             "notes": "Seed recent 404 opportunities with request counts, referrers, suggested targets, and ignored/resolved statuses.",
             "screenshotPath": "packages/url-manager/docs/screenshots/not-found-opportunities-table.png",
-            "useCase": "An SEO manager triages recurring 404 URLs and decides which ones should become redirects."
+            "useCase": "An SEO manager triages recurring 404 URLs and decides which ones should become redirects.",
+            "expectedState": "not-found"
         },
         {
             "id": "convert-not-found-opportunity-action",
@@ -343,7 +345,8 @@
             "fixtureKind": "documentation-outcome-fixture",
             "notes": "Supplementary deterministic documentation fixture; this is not an installed-app Filament capture.",
             "screenshotPath": "packages/url-manager/docs/screenshots/convert-not-found-opportunity-action.png",
-            "useCase": "An editor turns a high-volume missing URL into a managed redirect from the 404 queue."
+            "useCase": "An editor turns a high-volume missing URL into a managed redirect from the 404 queue.",
+            "expectedState": "not-found"
         },
         {
             "id": "redirect-conflict-validation-error",

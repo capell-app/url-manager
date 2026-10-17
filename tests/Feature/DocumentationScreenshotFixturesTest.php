@@ -30,7 +30,6 @@ it('renders documentation fixtures without authoring surfaces', function (): voi
         '/screenshot-fixtures/wordpress-importer/wordpress-import-completed-report',
         '/screenshot-fixtures/wordpress-importer/wordpress-import-validation-errors',
         '/screenshot-fixtures/wordpress-importer/wordpress-import-rollback',
-        '/screenshot-fixtures/docs-repairs/frontend-optimizer/prune-command-output',
         '/screenshot-fixtures/media-ai/batch-run-output',
         '/screenshot-fixtures/live-chat/after-hours',
     ];

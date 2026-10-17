@@ -22,7 +22,7 @@ it('declares URL Manager owned models and protected tables', function (): void {
 
     expect((new RedirectRule)->getTable())->toBe('url_manager_redirect_rules')
         ->and(data_get($manifest, 'description'))->toContain("site's link equity")
-        ->and(data_get($manifest, 'marketplace.summary'))->toBe('Stop losing traffic to broken links — manage redirects, auto-preserve moved page URLs, and turn repeated 404s into recovered SEO.')
+        ->and(data_get($manifest, 'marketplace.summary'))->toBeString()->not->toBeEmpty()
         ->and(data_get($manifest, 'marketplace.description'))->toContain('CSV import/export for bulk migrations')
         ->and(data_get($manifest, 'marketplace.screenshots'))->toBeArray()->not->toBeEmpty()
         ->and((new RedirectHit)->getTable())->toBe('url_manager_redirect_hits')

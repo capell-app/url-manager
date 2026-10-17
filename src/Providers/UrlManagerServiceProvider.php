@@ -34,8 +34,6 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
 
     public static PackageTypeEnum $type = PackageTypeEnum::Plugin;
 
-    private bool $installedRuntimeBooted = false;
-
     #[Override]
     public function configurePackage(Package $package): void
     {
@@ -56,25 +54,18 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
     }
 
     #[Override]
-    protected function bootInstalledPackage(): self
+    protected function bootInstalledRuntime(): void
     {
-        if ($this->installedRuntimeBooted) {
-            return $this;
-        }
-
         $this
-            // Recovery middleware queries package tables, which only exist after installation.
-            ->registerNotFoundCaptureMiddleware()
             ->registerModels()
             ->registerProtectedTables()
             ->registerRedirectResolver()
             ->registerChangedUrlListener()
             ->registerRetentionSchedule()
-            ->registerAdminPages();
+            ->registerAdminPages()
+            // Resolved registries apply immediately, so preserve fresh-boot registration order.
+            ->registerNotFoundCaptureMiddleware();
 
-        $this->installedRuntimeBooted = true;
-
-        return $this;
     }
 
     private function registerModels(): self
@@ -149,11 +140,7 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
             ServeGoneRedirectRuleMiddleware::class,
         ]);
 
-        $this->app->afterResolving(FrontendRouteMiddlewareRegistry::class, $configure);
-
-        if ($this->app->resolved(FrontendRouteMiddlewareRegistry::class)) {
-            $configure($this->app->make(FrontendRouteMiddlewareRegistry::class));
-        }
+        $this->callAfterResolving(FrontendRouteMiddlewareRegistry::class, $configure);
 
         return $this;
     }

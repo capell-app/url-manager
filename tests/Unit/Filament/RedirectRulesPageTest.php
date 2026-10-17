@@ -11,6 +11,7 @@ use Capell\Core\Models\Language;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
+use Capell\Tests\Support\Filament\AdminSurfaceAssertions;
 use Capell\UrlManager\Actions\BindRedirectRulesCsvUploadAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvTemplateAction;
@@ -37,6 +38,7 @@ use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
 use Capell\UrlManager\Support\Redirects\UrlManagerRedirectResolver;
+use Filament\Actions\CreateAction;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -286,41 +288,45 @@ it('uses filter-safe empty-state copy when a status filter excludes an existing 
 });
 
 it('normalizes redirect rule form state into typed data for table actions', function (): void {
-    $method = new ReflectionMethod(RedirectRulesTable::class, 'redirectRuleDataFromFormData');
+    $site = Site::withoutEvents(fn (): Site => Site::factory()->create());
+    $table = RedirectRulesTable::configure(AdminSurfaceAssertions::table());
+    $create = collect($table->getHeaderActions())->first(fn (mixed $action): bool => $action instanceof CreateAction);
+    throw_unless($create instanceof CreateAction, RuntimeException::class);
 
-    $data = $method->invoke(null, [
+    $siteId = $site->getKey();
+    throw_unless(is_int($siteId), RuntimeException::class);
+    $data = $create->process(null, ['data' => [
         'source_url' => '/old',
         'target_url' => '/new',
-        'site_id' => '12',
+        'site_id' => (string) $siteId,
         'language_id' => '',
         'status_code' => '308',
         'match_type' => RedirectMatchType::Prefix->value,
         'status' => RedirectRuleStatus::Inactive->value,
         'preserve_query' => false,
         'notes' => '  keep the query decision documented  ',
-    ]);
+    ]]);
 
-    $defaulted = $method->invoke(null, [
+    $defaulted = $create->process(null, ['data' => [
         'source_url' => '/fallback',
         'target_url' => '/target',
         'status_code' => 'not-a-number',
         'notes' => '   ',
-    ]);
+    ]]);
 
-    expect($data)->toBeInstanceOf(RedirectRuleData::class)
-        ->and($data->sourceUrl)->toBe('/old')
-        ->and($data->siteId)->toBe(12)
-        ->and($data->languageId)->toBeNull()
-        ->and($data->statusCode)->toBe(308)
-        ->and($data->matchType)->toBe(RedirectMatchType::Prefix)
+    throw_unless($data instanceof RedirectRule && $defaulted instanceof RedirectRule, RuntimeException::class);
+    expect($data->source_url)->toBe('/old')
+        ->and($data->site_id)->toBe($site->getKey())
+        ->and($data->language_id)->toBeNull()
+        ->and($data->status_code)->toBe(308)
+        ->and($data->match_type)->toBe(RedirectMatchType::Prefix)
         ->and($data->status)->toBe(RedirectRuleStatus::Inactive)
-        ->and($data->preserveQuery)->toBeFalse()
+        ->and($data->preserve_query)->toBeFalse()
         ->and($data->notes)->toBe('  keep the query decision documented  ')
-        ->and($defaulted)->toBeInstanceOf(RedirectRuleData::class)
-        ->and($defaulted->statusCode)->toBe(301)
-        ->and($defaulted->matchType)->toBe(RedirectMatchType::Exact)
+        ->and($defaulted->status_code)->toBe(301)
+        ->and($defaulted->match_type)->toBe(RedirectMatchType::Exact)
         ->and($defaulted->status)->toBe(RedirectRuleStatus::Active)
-        ->and($defaulted->preserveQuery)->toBeTrue()
+        ->and($defaulted->preserve_query)->toBeTrue()
         ->and($defaulted->notes)->toBeNull();
 });
 
@@ -373,15 +379,14 @@ it('uses the same clear copy when global search excludes an existing opportunity
     $table = NotFoundOpportunitiesPage::table(Table::make($page));
     new ReflectionProperty($page, 'table')->setValue($page, $table);
     $query = $table->getQuery();
-    $applySearch = new ReflectionMethod($page, 'applySearchToTableQuery');
 
     throw_unless($query instanceof Builder, RuntimeException::class, 'Expected not found opportunities table to expose an Eloquent query.');
 
     /** @var Builder<NotFoundOpportunity> $noMatchQuery */
-    $noMatchQuery = $applySearch->invoke($page, clone $query);
+    $noMatchQuery = $page->getFilteredTableQuery();
     $page->tableSearch = 'missing-from-search';
     /** @var Builder<NotFoundOpportunity> $matchQuery */
-    $matchQuery = $applySearch->invoke($page, clone $query);
+    $matchQuery = $page->getFilteredTableQuery();
 
     expect($matchQuery->pluck('id')->all())->toContain($opportunity->getKey())
         ->and($noMatchQuery->pluck('id')->all())->not->toContain($opportunity->getKey())
@@ -403,9 +408,8 @@ it('registers installed package admin pages and frontend redirect resolver behav
         }
     });
 
-    $provider = new UrlManagerServiceProvider(app());
-    $provider->registeringPackage();
-    urlManagerBootInstalledPackage($provider);
+    CapellCore::forcePackageInstalled(UrlManagerServiceProvider::$packageName);
+    app()->register(UrlManagerServiceProvider::class, force: true);
 
     $extensionPages = collect(resolve(ExtensionPageRegistry::class)->entries())
         ->pluck('page');
@@ -470,14 +474,6 @@ function urlManagerFilamentTestSite(): Site
     $site->forceFill(['id' => 1]);
 
     return $site;
-}
-
-function urlManagerBootInstalledPackage(UrlManagerServiceProvider $provider): void
-{
-    $method = new ReflectionMethod($provider, 'bootInstalledPackage');
-    $result = $method->invoke($provider);
-
-    expect($result)->toBe($provider);
 }
 
 function urlManagerFilamentTestLanguage(): Language

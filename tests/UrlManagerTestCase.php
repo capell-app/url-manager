@@ -7,6 +7,7 @@ namespace Capell\UrlManager\Tests;
 use Aimeos\Nestedset\NestedSetServiceProvider;
 use Capell\Core\Macros\BlueprintMacros;
 use Capell\Core\Providers\CapellServiceProvider;
+use Capell\Tests\Support\Concerns\IsolatesTestbenchPaths;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -23,6 +24,7 @@ use Spatie\LaravelData\LaravelDataServiceProvider;
 class UrlManagerTestCase extends TestCase
 {
     use DatabaseTruncation;
+    use IsolatesTestbenchPaths;
 
     private static ?string $databasePath = null;
 

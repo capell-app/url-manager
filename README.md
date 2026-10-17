@@ -39,6 +39,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Conflicting CSV redirect rejected in the installed Filament admin (admin, required authentic evidence).
 - 404 opportunity converted to a redirect in the installed Filament admin (admin, required authentic evidence).
 - Active redirect rule health in the installed Filament admin (admin, required authentic evidence).
+- Public 410 Gone page (public, supplementary evidence).
 - Create and edit redirect rule form (frontend, supplementary documentation fixture).
 - Redirect import workflow (frontend, supplementary documentation fixture).
 - Redirect export workflow (frontend, supplementary documentation fixture).
@@ -191,6 +192,10 @@ Required evidence comes from installed application surfaces or asserted runtime 
 ### Health checks
 
 - `Capell\UrlManager\Health\UrlManagerHealthCheck`
+
+### Blade views
+
+- `packages/url-manager/resources/views/public/gone.blade.php`
 
 ### Cache tags
 
