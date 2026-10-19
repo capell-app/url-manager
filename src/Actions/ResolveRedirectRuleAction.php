@@ -10,7 +10,6 @@ use Capell\UrlManager\Enums\RedirectRuleStatus;
 use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Support\Redirects\RedirectTargetHostGuard;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Foundation\Application;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -71,7 +70,7 @@ final class ResolveRedirectRuleAction
         }
 
         if ($recordHit) {
-            $this->recordHit($redirectRule, $sourceUrl, $refererUrl, $userAgent, $ipAddress);
+            ScheduleRedirectHitAction::run($redirectRule, $sourceUrl, $refererUrl, $userAgent, $ipAddress);
         }
 
         return new RedirectResolutionData(
@@ -159,10 +158,10 @@ final class ResolveRedirectRuleAction
         );
 
         /** @var list<array<string, mixed>> $rows */
-        $rows = is_array($cachedAttributes) ? array_values(array_filter($cachedAttributes, 'is_array')) : [];
+        $rows = is_array($cachedAttributes) ? array_values(array_filter($cachedAttributes, is_array(...))) : [];
 
         /** @var Collection<int, RedirectRule> $rules */
-        $rules = RedirectRule::hydrate($rows);
+        $rules = RedirectRule::query()->hydrate($rows);
 
         return $rules;
     }
@@ -208,33 +207,6 @@ final class ResolveRedirectRuleAction
         }
 
         return $redirectRule->target_url;
-    }
-
-    private function recordHit(
-        RedirectRule $redirectRule,
-        string $sourceUrl,
-        ?string $refererUrl,
-        ?string $userAgent,
-        ?string $ipAddress,
-    ): void {
-        $record = static function () use ($redirectRule, $sourceUrl, $refererUrl, $userAgent, $ipAddress): void {
-            if ((bool) config('capell-url-manager.hit_recording.queue', false)) {
-                RecordRedirectHitAction::dispatch($redirectRule, $sourceUrl, $refererUrl, $userAgent, $ipAddress);
-
-                return;
-            }
-
-            RecordRedirectHitAction::run($redirectRule, $sourceUrl, $refererUrl, $userAgent, $ipAddress);
-        };
-
-        if ((bool) config('capell-url-manager.hit_recording.defer', true) && app() instanceof Application) {
-            app()->terminating($record);
-
-            return;
-        }
-
-        $record();
-        $redirectRule->refresh();
     }
 
     /**

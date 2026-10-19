@@ -189,7 +189,7 @@
             "surface": "admin",
             "targetType": "admin-url",
             "target": "NotFoundOpportunitiesPage/convertToRedirect",
-            "url": "/url-manager/not-found-opportunities",
+            "url": "/screenshot-fixtures/url-manager/open-opportunity",
             "scenario": "admin-index",
             "colorSchemes": ["light"],
             "user": "admin",
@@ -199,7 +199,40 @@
             "notes": "Captured after the real Convert to redirect action marked the selected 404 opportunity Converted and created its rule.",
             "screenshotPath": "packages/url-manager/docs/screenshots/installed-404-converted.png",
             "useCase": "An SEO manager turns a recurring missing URL into a managed redirect.",
-            "expectedState": "not-found"
+            "expectedState": "not-found",
+            "waitFor": ".fi-ta-row:has-text(\"/screenshot-missing-guide\"):has-text(\"Converted\")",
+            "beforeWait": [
+                {
+                    "type": "fill",
+                    "selector": ".fi-ta-search-field input",
+                    "value": "/screenshot-missing-guide"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-missing-guide\")"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-missing-guide\") button:has-text(\"Convert to redirect\")"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-modal-window input[id$=\".target_url\"]"
+                },
+                {
+                    "type": "fill",
+                    "selector": ".fi-modal-window input[id$=\".target_url\"]",
+                    "value": "/guides"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-modal-window button[type=\"submit\"]"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-missing-guide\"):has-text(\"Converted\")"
+                }
+            ]
         },
         {
             "id": "installed-active-rule-health",
@@ -208,7 +241,7 @@
             "surface": "admin",
             "targetType": "admin-url",
             "target": "RedirectRulesPage",
-            "url": "/url-manager/redirects",
+            "url": "/screenshot-fixtures/url-manager/health-records",
             "scenario": "admin-index",
             "colorSchemes": ["light"],
             "user": "admin",
@@ -217,7 +250,39 @@
             "evidenceKind": "installed-app-filament-capture",
             "notes": "Captured from seeded and exercised active rules, including real hit counts for exact 301, prefix 308, and exact 410 outcomes.",
             "screenshotPath": "packages/url-manager/docs/screenshots/installed-active-rule-health.png",
-            "useCase": "An operator reviews active rules, response codes, match types, status, and observed traffic."
+            "useCase": "An operator reviews active rules, response codes, match types, status, and observed traffic.",
+            "waitFor": ".fi-ta-row:has-text(\"/screenshot-health/gone\")",
+            "beforeWait": [
+                {
+                    "type": "fill",
+                    "selector": ".fi-ta-search-field input",
+                    "value": "/screenshot-health/"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-health/gone\")"
+                },
+                {
+                    "type": "click",
+                    "selector": "button[aria-label=\"Column manager\"]"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-col-manager button[wire\\:click=\"resetTableColumnManager\"]"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-col-manager input[id$=\"-match_type\"]:not(:checked)"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-col-manager-actions-ctn button:has-text(\"Apply\")"
+                },
+                {
+                    "type": "click",
+                    "selector": "button[aria-label=\"Column manager\"]"
+                }
+            ]
         },
         {
             "id": "public-410-response",

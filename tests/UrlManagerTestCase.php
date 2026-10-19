@@ -10,6 +10,8 @@ use Capell\Core\Providers\CapellServiceProvider;
 use Capell\Tests\Support\Concerns\IsolatesTestbenchPaths;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +58,13 @@ class UrlManagerTestCase extends TestCase
     #[Override]
     protected function defineEnvironment(mixed $app): void
     {
+        throw_unless($app instanceof Application, RuntimeException::class);
+        // Published screenshot migrations belong to the served application,
+        // not this package's independently registered test schema.
+        $applicationDatabasePath = $this->databasePath() . '.application';
+        (new Filesystem)->ensureDirectoryExists($applicationDatabasePath . '/migrations');
+        $app->useDatabasePath($applicationDatabasePath);
+
         /** @var array<string, mixed> $permissionConfig */
         $permissionConfig = require dirname(__DIR__, 3) . '/vendor/spatie/laravel-permission/config/permission.php';
 
@@ -120,6 +129,8 @@ class UrlManagerTestCase extends TestCase
             if (is_file($databasePath)) {
                 unlink($databasePath);
             }
+
+            (new Filesystem)->deleteDirectory($databasePath . '.application');
         });
 
         return self::$databasePath;

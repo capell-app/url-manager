@@ -92,6 +92,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 ### Actions
 
 - `ApplyRedirectImportPlanAction`
+- `AssertUrlManagerScreenshotEnvironmentAction`
 - `AuditRedirectRuleScopeKeyMigrationAction`
 - `BindRedirectRulesCsvUploadAction`
 - `BuildCanonicalUrlAction`
@@ -109,6 +110,8 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - `InvalidateRedirectRuleRuntimeCacheAction`
 - `NormalizeManagedUrlAction`
 - `ParseRedirectRulesCsvAction`
+- `PrepareOpenOpportunityScreenshotAction`
+- `PrepareRedirectHealthScreenshotAction`
 - `PrepareRedirectRuleDataAction`
 - `PrepareSavedRuleScreenshotAction`
 - `PreviewRedirectRulesImportAction`
@@ -120,6 +123,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - `ResolveRedirectRuleAction`
 - `ResolveRedirectRulesCsvContentsAction`
 - `RetryRedirectImportCacheInvalidationAction`
+- `ScheduleRedirectHitAction`
 - `SetNotFoundOpportunityStatusAction`
 - `SetRedirectRuleStatusAction`
 - `UpdateRedirectRuleAction`

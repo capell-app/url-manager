@@ -9,9 +9,12 @@ use Capell\Core\Data\RedirectDecisionData;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
+use Capell\UrlManager\Actions\NormalizeManagedUrlAction;
 use Capell\UrlManager\Actions\ResolveRedirectRuleAction;
+use Capell\UrlManager\Actions\ScheduleRedirectHitAction;
 use Capell\UrlManager\Data\RedirectResolutionData;
 use Illuminate\Http\Request;
+use Override;
 
 final class UrlManagerRedirectResolver implements RedirectResolver
 {
@@ -19,6 +22,7 @@ final class UrlManagerRedirectResolver implements RedirectResolver
         private readonly ?RedirectResolver $fallbackResolver = null,
     ) {}
 
+    #[Override]
     public function resolve(Site $site, Language $language, string $url, ?int $pageId = null, ?PageUrl $pageUrl = null): ?RedirectDecisionData
     {
         $fallbackDecision = $this->fallbackResolver?->resolve($site, $language, $url, $pageId, $pageUrl);
@@ -31,10 +35,12 @@ final class UrlManagerRedirectResolver implements RedirectResolver
             return null;
         }
 
+        // Recovery middleware owns Gone responses and their visits.
         $resolution = ResolveRedirectRuleAction::run(
             requestUrl: $url,
             siteId: (int) $site->getKey(),
             languageId: (int) $language->getKey(),
+            recordHit: false,
         );
 
         if (! $resolution instanceof RedirectResolutionData) {
@@ -44,6 +50,8 @@ final class UrlManagerRedirectResolver implements RedirectResolver
         if ($resolution->statusCode === 410) {
             return null;
         }
+
+        ScheduleRedirectHitAction::run($resolution->redirectRuleId, NormalizeManagedUrlAction::run($url));
 
         return new RedirectDecisionData(
             targetUrl: $this->targetUrl($resolution),
