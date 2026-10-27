@@ -8,7 +8,7 @@ This guide is for editors who keep links working and owners deciding how to hand
 
 1. Go to **URL Manager**.
 2. Click **Add redirect**.
-3. Enter the source URL and choose **Permanent move**, **Temporary move**, or **Gone**. Enter a destination for a move; Gone needs no destination.
+3. Enter the source URL and choose **Permanent (301)**, **Temporary (302)**, or **Gone (410)**. Enter a destination for a move; Gone needs no destination.
 4. Save. New redirects are active, match the exact URL and preserve query strings by default.
 
 Open **Advanced** to choose an exact status code (301, 302, 307, 308 or 410), prefix/regex matching, priority, inactive status, query-string handling or notes. Permanent and temporary moves default to 301 and 302; Gone uses 410. Editing a scoped redirect retains its site and language.
@@ -16,7 +16,7 @@ Open **Advanced** to choose an exact status code (301, 302, 307, 308 or 410), pr
 ### How to check your redirects are working
 
 1. Go to **URL Manager** and review the list of redirects.
-2. The default table shows **Route**, **Outcome** (including active/inactive status), and **Activity**. Use the column selector for match type, priority, separate destination/status columns and the exact last-hit time.
+2. The default table shows **Route**, **Redirect type** (including active/inactive status), and **Activity**. Use the column selector for match type, priority, separate destination/status columns and the exact last-hit time.
 3. Use this view to confirm URL Manager is installed and tracking redirect health before any SEO clean-up work.
 
 ### How to fix a link that moved
@@ -52,7 +52,7 @@ The final row intentionally has no target because HTTP 410 marks the old campaig
 
 ### Turn on first
 
-- **Redirects for any moved or renamed pages.** Before or right after a site change, redirect old URLs so no links break.
+- Redirects for any moved or renamed pages. Before or right after a site change, redirect old URLs so no links break.
 
 ### Add when needed
 

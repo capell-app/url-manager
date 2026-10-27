@@ -11,6 +11,7 @@ use Capell\UrlManager\Data\NotFoundOpportunityData;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 final class RecordNotFoundOpportunityMiddleware
 {
@@ -31,15 +32,21 @@ final class RecordNotFoundOpportunityMiddleware
             return $response;
         }
 
-        RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(
-            sourceUrl: $request->getRequestUri(),
-            siteId: $this->modelKey($request->attributes->get('site')),
-            languageId: $this->modelKey($request->attributes->get('language')),
-            context: [
-                'source' => 'frontend_404_middleware',
-                'referer' => $request->headers->get('referer'),
-            ],
-        ));
+        // Recording is bookkeeping: a persistence failure must never replace the
+        // visitor's 404 response with an error page.
+        try {
+            RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(
+                sourceUrl: $request->getRequestUri(),
+                siteId: $this->modelKey($request->attributes->get('site')),
+                languageId: $this->modelKey($request->attributes->get('language')),
+                context: [
+                    'source' => 'frontend_404_middleware',
+                ],
+                referrerUrl: $request->headers->get('referer'),
+            ));
+        } catch (Throwable $exception) {
+            report($exception);
+        }
 
         return $response;
     }

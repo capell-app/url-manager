@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Capell\Admin\Support\AdminPanelEntrypoint;
+use Capell\UrlManager\Actions\PrepareMixedOpportunitiesScreenshotAction;
 use Capell\UrlManager\Actions\PrepareOpenOpportunityScreenshotAction;
 use Capell\UrlManager\Actions\PrepareRedirectHealthScreenshotAction;
 use Capell\UrlManager\Actions\PrepareSavedRuleScreenshotAction;
@@ -26,6 +27,12 @@ Route::middleware(['web', 'auth'])->get('/screenshot-fixtures/url-manager/health
 
 Route::middleware(['web', 'auth'])->get('/screenshot-fixtures/url-manager/open-opportunity', static function (): RedirectResponse {
     resolve(PrepareOpenOpportunityScreenshotAction::class)->handle();
+
+    return redirect('/' . trim(AdminPanelEntrypoint::path(), '/') . '/url-manager/not-found-opportunities');
+});
+
+Route::middleware(['web', 'auth'])->get('/screenshot-fixtures/url-manager/mixed-opportunities', static function (): RedirectResponse {
+    resolve(PrepareMixedOpportunitiesScreenshotAction::class)->handle();
 
     return redirect('/' . trim(AdminPanelEntrypoint::path(), '/') . '/url-manager/not-found-opportunities');
 });

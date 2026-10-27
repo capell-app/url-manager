@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Capell\UrlManager\Actions;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
+use stdClass;
+
+/**
+ * Brings referrers stored before the reduction rules existed into line with them.
+ *
+ * It is idempotent and resumable: rows already in their reduced form are never
+ * written, work is done in id-ordered chunks with one short transaction each, and
+ * a run that stops can simply be started again. It is safe to run while the site
+ * is serving. Run it once more after a rolling deploy, because release code that
+ * predates the reduction can still write raw values between the migration and the
+ * switch.
+ *
+ * @method static array{hits: int, opportunities: int} run()
+ */
+final class ReduceStoredReferrersAction
+{
+    use AsFake;
+    use AsObject;
+
+    public const int ChunkSize = 500;
+
+    private const string HITS = 'url_manager_redirect_hits';
+
+    private const string OPPORTUNITIES = 'url_manager_not_found_opportunities';
+
+    /** @return array{hits: int, opportunities: int} rows changed per table */
+    public function handle(): array
+    {
+        return [
+            'hits' => $this->reduceRedirectHits(),
+            'opportunities' => $this->reduceOpportunityContexts(),
+        ];
+    }
+
+    /**
+     * A stored header that cannot be reduced to a valid http(s) page is cleared,
+     * because that is what recording it today would store.
+     */
+    public function reduceRedirectHits(): int
+    {
+        if (! Schema::hasTable(self::HITS) || ! Schema::hasColumn(self::HITS, 'referer_url')) {
+            return 0;
+        }
+
+        $changed = 0;
+
+        DB::table(self::HITS)->whereNotNull('referer_url')->chunkById(self::ChunkSize, function (Collection $rows) use (&$changed): void {
+            /** @var array<string, list<int|string>> $idsByValue */
+            $idsByValue = [];
+            /** @var list<int|string> $clearedIds */
+            $clearedIds = [];
+
+            foreach ($rows as $row) {
+                $reduced = NormalizeReferrerUrlAction::run((string) $row->referer_url);
+
+                if ($reduced === $row->referer_url) {
+                    continue;
+                }
+
+                if ($reduced === null) {
+                    $clearedIds[] = $row->id;
+                } else {
+                    $idsByValue[$reduced][] = $row->id;
+                }
+            }
+
+            DB::transaction(function () use ($idsByValue, $clearedIds, &$changed): void {
+                if ($clearedIds !== []) {
+                    $changed += DB::table(self::HITS)->whereIn('id', $clearedIds)->update(['referer_url' => null]);
+                }
+
+                foreach ($idsByValue as $value => $ids) {
+                    $changed += DB::table(self::HITS)->whereIn('id', $ids)->update(['referer_url' => (string) $value]);
+                }
+            });
+        });
+
+        return $changed;
+    }
+
+    /**
+     * Earlier versions kept the raw Referer header, query string included, in the
+     * JSON context. Move a reducible one into the dedicated column unless the
+     * column already holds a referrer, and remove the raw header either way, so a
+     * value the rules reject is discarded rather than kept.
+     *
+     * The context is edited as decoded objects so `{}` stays `{}` and `[]` stays
+     * `[]`, and each write only applies if the row still holds the snapshot that
+     * was read: a hit recorded by current code in between is never overwritten.
+     * A row skipped that way no longer carries the raw header or is picked up by
+     * the next run.
+     */
+    public function reduceOpportunityContexts(): int
+    {
+        if (! Schema::hasTable(self::OPPORTUNITIES) || ! Schema::hasColumn(self::OPPORTUNITIES, 'last_referrer_url')) {
+            return 0;
+        }
+
+        $changed = 0;
+
+        DB::table(self::OPPORTUNITIES)->whereNotNull('context')->chunkById(self::ChunkSize, function (Collection $rows) use (&$changed): void {
+            DB::transaction(function () use ($rows, &$changed): void {
+                foreach ($rows as $row) {
+                    $context = json_decode((string) $row->context, false);
+
+                    if (! $context instanceof stdClass || ! property_exists($context, 'referer')) {
+                        continue;
+                    }
+
+                    $raw = $context->referer;
+                    unset($context->referer);
+
+                    $query = DB::table(self::OPPORTUNITIES)->where('id', $row->id)->where('context', $row->context);
+
+                    if ($row->last_referrer_url === null) {
+                        $query->whereNull('last_referrer_url');
+                    } else {
+                        $query->where('last_referrer_url', $row->last_referrer_url);
+                    }
+
+                    $changed += $query->update([
+                        'last_referrer_url' => $row->last_referrer_url ?? (is_string($raw) ? NormalizeReferrerUrlAction::run($raw) : null),
+                        'context' => (array) $context === [] ? null : json_encode($context, JSON_THROW_ON_ERROR),
+                    ]);
+                }
+            });
+        });
+
+        return $changed;
+    }
+}

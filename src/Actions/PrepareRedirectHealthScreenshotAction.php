@@ -7,6 +7,7 @@ namespace Capell\UrlManager\Actions;
 use Capell\UrlManager\Data\RedirectImportSourceData;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
+use Capell\UrlManager\Fixtures\AssertUrlManagerScreenshotEnvironmentAction;
 use Capell\UrlManager\Models\RedirectRule;
 
 final class PrepareRedirectHealthScreenshotAction

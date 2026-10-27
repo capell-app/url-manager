@@ -39,6 +39,7 @@ use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
 use Capell\UrlManager\Support\Redirects\UrlManagerRedirectResolver;
 use Filament\Actions\CreateAction;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -340,6 +341,7 @@ it('configures the not found opportunities table with conversion and triage acti
         ->toBe([
             'source_url',
             'suggested_target_url',
+            'last_referrer_url',
             'status',
             'hit_count',
             'last_seen_at',
@@ -354,6 +356,26 @@ it('configures the not found opportunities table with conversion and triage acti
         ->toBe('hit_count')
         ->and($table->getDefaultSortDirection())
         ->toBe('desc');
+});
+
+it('shows the last referrer in the opportunities table with a tooltip and a placeholder for direct visits', function (): void {
+    $withReferrer = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(
+        sourceUrl: '/from-a-link',
+        referrerUrl: 'https://partner.example/resources/a-very-long-page-name-that-needs-truncating-in-the-table',
+    ));
+    $direct = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(sourceUrl: '/typed-in'));
+    $table = NotFoundOpportunitiesPage::table(Table::make(resolve(NotFoundOpportunitiesPage::class)));
+    $column = $table->getColumns()['last_referrer_url'] ?? null;
+    assert($column instanceof TextColumn);
+    $formatted = $column->record($withReferrer)->formatState('https://partner.example/resources/a-very-long-page');
+    assert(is_string($formatted));
+
+    expect($column->isSearchable())->toBeTrue()
+        ->and($column->record($withReferrer)->getTooltip())->toBe('https://partner.example/resources/a-very-long-page-name-that-needs-truncating-in-the-table')
+        ->and($column->record($direct)->getTooltip())->toBeNull()
+        ->and($column->record($direct)->getPlaceholder())->toBe('No referrer')
+        ->and($formatted)->toBe('partner.example/resources/a-...')
+        ->and($column->getCopyableState('https://partner.example/resources/a-very-long-page'))->toBe('https://partner.example/resources/a-very-long-page');
 });
 
 it('uses clear copy for an initially empty not found opportunities table', function (): void {

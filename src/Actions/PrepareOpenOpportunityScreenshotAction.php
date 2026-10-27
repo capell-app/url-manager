@@ -6,6 +6,7 @@ namespace Capell\UrlManager\Actions;
 
 use Capell\UrlManager\Data\NotFoundOpportunityData;
 use Capell\UrlManager\Enums\NotFoundOpportunityStatus;
+use Capell\UrlManager\Fixtures\AssertUrlManagerScreenshotEnvironmentAction;
 use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectRule;
 use Illuminate\Support\Facades\DB;

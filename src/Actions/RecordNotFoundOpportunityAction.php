@@ -19,6 +19,7 @@ final class RecordNotFoundOpportunityAction
     {
         $sourceUrl = NormalizeManagedUrlAction::run($data->sourceUrl);
         $now = now();
+        $referrerUrl = NormalizeReferrerUrlAction::run($data->referrerUrl);
 
         /** @var NotFoundOpportunity $opportunity */
         $opportunity = NotFoundOpportunity::query()->firstOrNew([
@@ -33,6 +34,8 @@ final class RecordNotFoundOpportunityAction
             'first_seen_at' => $opportunity->first_seen_at ?? $now,
             'last_seen_at' => $now,
             'suggested_target_url' => $data->suggestedTargetUrl,
+            // A direct visit must not erase the last known referring page.
+            'last_referrer_url' => $referrerUrl ?? $opportunity->last_referrer_url,
             'status' => $opportunity->status ?? NotFoundOpportunityStatus::Open,
             'context' => $data->context,
         ])->save();

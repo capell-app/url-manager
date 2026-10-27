@@ -22,6 +22,7 @@ use Override;
  * @property CarbonInterface|null $first_seen_at
  * @property CarbonInterface|null $last_seen_at
  * @property string|null $suggested_target_url
+ * @property string|null $last_referrer_url
  * @property int|null $redirect_rule_id
  * @property NotFoundOpportunityStatus $status
  * @property array<string, mixed>|null $context
@@ -43,6 +44,7 @@ class NotFoundOpportunity extends Model
         'first_seen_at',
         'last_seen_at',
         'suggested_target_url',
+        'last_referrer_url',
         'redirect_rule_id',
         'status',
         'context',

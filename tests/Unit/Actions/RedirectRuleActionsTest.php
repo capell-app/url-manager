@@ -316,6 +316,18 @@ it('can queue public hit writes after application termination', function (): voi
     expect(RedirectHit::query()->count())->toBe(0);
 });
 
+it('records only the referring page of a redirect hit, never its query string or fragment', function (): void {
+    config(['capell-url-manager.hit_recording.defer' => false]);
+    $redirectRule = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/tracked', targetUrl: '/target'));
+
+    RecordRedirectHitAction::run($redirectRule, '/tracked', 'https://mail.example/inbox/42;jsessionid=ABC?token=secret#top');
+    RecordRedirectHitAction::run($redirectRule, '/tracked', 'not a url');
+    RecordRedirectHitAction::run($redirectRule, '/tracked');
+
+    expect(RedirectHit::query()->orderBy('id')->pluck('referer_url')->all())
+        ->toBe(['https://mail.example/inbox/42', null, null]);
+});
+
 it('prunes redirect hit rows older than the configured retention window', function (): void {
     config(['capell-url-manager.hit_recording.defer' => false]);
 

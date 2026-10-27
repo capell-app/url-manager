@@ -12,6 +12,7 @@ use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
 use Capell\UrlManager\Console\Commands\PruneRedirectHitsCommand;
+use Capell\UrlManager\Console\Commands\ReduceStoredReferrersCommand;
 use Capell\UrlManager\Filament\Pages\NotFoundOpportunitiesPage;
 use Capell\UrlManager\Filament\Pages\RedirectRulesPage;
 use Capell\UrlManager\Http\Middleware\RecordNotFoundOpportunityMiddleware;
@@ -43,6 +44,7 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
             ->hasViews(self::$name)
             ->hasTranslations()
             ->hasCommand(PruneRedirectHitsCommand::class)
+            ->hasCommand(ReduceStoredReferrersCommand::class)
             ->hasMigrations([
                 '2026_05_31_000001_create_url_manager_redirect_rules_table',
                 '2026_05_31_000002_create_url_manager_redirect_hits_table',
@@ -50,6 +52,8 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
                 '2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table',
                 '2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table',
                 '2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager',
+                '2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table',
+                '2026_10_21_120100_reduce_stored_redirect_hit_referrers',
             ]);
     }
 

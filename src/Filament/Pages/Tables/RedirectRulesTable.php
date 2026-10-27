@@ -56,7 +56,7 @@ final class RedirectRulesTable
             ->columns([
                 TextColumn::make('source_url')
                     ->label(__('capell-url-manager::table.route'))
-                    ->description(fn (RedirectRule $record): string => $record->status_code === 410 ? __('capell-url-manager::generic.gone') : $record->target_url)
+                    ->description(fn (RedirectRule $record): string => $record->status_code === 410 ? RedirectOutcome::Gone->getLabel() : $record->target_url)
                     ->wrap()
                     ->searchable(['source_url', 'target_url'])
                     ->sortable()
@@ -69,7 +69,7 @@ final class RedirectRulesTable
                     ->copyable(),
                 TextColumn::make('status_code')
                     ->label(__('capell-url-manager::table.outcome'))
-                    ->formatStateUsing(fn (RedirectRule $record): string => RedirectOutcome::forStatusCode($record->status_code)->getLabel() . ' (' . $record->status_code . ')')
+                    ->formatStateUsing(fn (RedirectRule $record): string => RedirectOutcome::forStatusCode($record->status_code)->getLabel($record->status_code))
                     ->description(fn (RedirectRule $record): string => $record->status->getLabel())
                     ->wrap()
                     ->badge()
@@ -121,6 +121,8 @@ final class RedirectRulesTable
                     self::statusAction('activateRedirectRule', __('capell-url-manager::action.activate_redirect'), RedirectRuleStatus::Active),
                     self::statusAction('disableRedirectRule', __('capell-url-manager::action.disable_redirect'), RedirectRuleStatus::Inactive),
                     DeleteAction::make('delete')
+                        ->modalHeading(__('capell-url-manager::redirect_rule.delete_modal.heading'))
+                        ->modalDescription(__('capell-url-manager::redirect_rule.delete_modal.description'))
                         ->label(__('capell-url-manager::action.delete_redirect'))
                         ->authorize(fn (): bool => self::canManageRedirectRules())
                         ->using(function (RedirectRule $record): void {
@@ -306,9 +308,9 @@ final class RedirectRulesTable
         $plan = $livewire->importReview();
 
         return __('capell-url-manager::generic.import_summary', [
-            'create' => count($plan->createRowNumbers ?? []),
-            'update' => count($plan->updateRowNumbers ?? []),
-            'attention' => count($plan->invalidRowNumbers ?? []),
+            'create' => trans_choice('capell-url-manager::generic.import_summary_create', count($plan->createRowNumbers ?? [])),
+            'update' => trans_choice('capell-url-manager::generic.import_summary_update', count($plan->updateRowNumbers ?? [])),
+            'attention' => trans_choice('capell-url-manager::generic.import_summary_attention', count($plan->invalidRowNumbers ?? [])),
         ]);
     }
 

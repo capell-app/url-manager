@@ -40,13 +40,13 @@ Screenshot contract: `docs/screenshots.json`.
 - 404 opportunity converted to a redirect in the installed Filament admin (admin, required authentic evidence).
 - Active redirect rule health in the installed Filament admin (admin, required authentic evidence).
 - Public 410 Gone page (public, supplementary evidence).
-- Create and edit redirect rule form (frontend, supplementary documentation fixture).
-- Redirect import workflow (frontend, supplementary documentation fixture).
-- Redirect export workflow (frontend, supplementary documentation fixture).
-- Redirect health snapshot output (frontend, supplementary documentation fixture).
-- Not-found opportunities table (frontend, supplementary documentation fixture).
-- Convert 404 opportunity to redirect action (frontend, supplementary documentation fixture).
-- Redirect conflict validation error (frontend, supplementary documentation fixture).
+- Create and edit redirect rule form (admin, supplementary documentation fixture).
+- Redirect import workflow (admin, supplementary documentation fixture).
+- Redirect export workflow (admin, supplementary documentation fixture).
+- Redirect health snapshot output (admin, supplementary documentation fixture).
+- Not-found opportunities table with Open, Ignored and Converted statuses (admin, supplementary documentation fixture).
+- Convert 404 opportunity to redirect action (admin, supplementary documentation fixture).
+- Redirect conflict validation error (admin, supplementary documentation fixture).
 - Public redirect and gone response output (public, supplementary documentation fixture).
 - Redirect rule created in the installed Filament admin with admin sidebar menu open (admin, supplementary evidence).
 
@@ -70,6 +70,8 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - `packages/url-manager/database/migrations/2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`
 - `packages/url-manager/database/migrations/2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`
 - `packages/url-manager/database/migrations/2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager.php`
+- `packages/url-manager/database/migrations/2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table.php`
+- `packages/url-manager/database/migrations/2026_10_21_120100_reduce_stored_redirect_hit_referrers.php`
 
 ### Models
 
@@ -92,7 +94,6 @@ Required evidence comes from installed application surfaces or asserted runtime 
 ### Actions
 
 - `ApplyRedirectImportPlanAction`
-- `AssertUrlManagerScreenshotEnvironmentAction`
 - `AuditRedirectRuleScopeKeyMigrationAction`
 - `BindRedirectRulesCsvUploadAction`
 - `BuildCanonicalUrlAction`
@@ -109,7 +110,9 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - `ImportSeoSuiteBrokenLinksAction`
 - `InvalidateRedirectRuleRuntimeCacheAction`
 - `NormalizeManagedUrlAction`
+- `NormalizeReferrerUrlAction`
 - `ParseRedirectRulesCsvAction`
+- `PrepareMixedOpportunitiesScreenshotAction`
 - `PrepareOpenOpportunityScreenshotAction`
 - `PrepareRedirectHealthScreenshotAction`
 - `PrepareRedirectRuleDataAction`
@@ -120,6 +123,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - `RecordChangedUrlRedirectAction`
 - `RecordNotFoundOpportunityAction`
 - `RecordRedirectHitAction`
+- `ReduceStoredReferrersAction`
 - `ResolveRedirectRuleAction`
 - `ResolveRedirectRulesCsvContentsAction`
 - `RetryRedirectImportCacheInvalidationAction`
@@ -149,6 +153,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 ### Command signatures
 
 - `url-manager:prune-hits`
+- `url-manager:reduce-referrers`
 
 ### Manifest action API
 
@@ -182,6 +187,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 ### Console command classes
 
 - `PruneRedirectHitsCommand`
+- `ReduceStoredReferrersCommand`
 
 ### Manifest contributions
 
@@ -211,7 +217,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - Required tables: `url_manager_redirect_rules`, `url_manager_redirect_hits`, `url_manager_not_found_opportunities`.
 - Models: `NotFoundOpportunity`, `RedirectHit`, `RedirectRule`.
 - Core record references in migrations: `sites via site_id`, `languages via language_id`.
-- Migration files: `2026_05_31_000001_create_url_manager_redirect_rules_table.php`, `2026_05_31_000002_create_url_manager_redirect_hits_table.php`, `2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`, `2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`, `2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`, `2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager.php`.
+- Migration files: `2026_05_31_000001_create_url_manager_redirect_rules_table.php`, `2026_05_31_000002_create_url_manager_redirect_hits_table.php`, `2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`, `2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`, `2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`, `2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager.php`, `2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table.php`, `2026_10_21_120100_reduce_stored_redirect_hit_referrers.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; retention is scheduled through `url-manager:prune-hits` (daily; registered by the package provider).
 
@@ -227,7 +233,7 @@ Required evidence comes from installed application surfaces or asserted runtime 
 - Settings: no package settings declared.
 - Queues or schedules: scheduled commands `url-manager:prune-hits (daily; package registered)`.
 - Cache tags: `url-manager`.
-- Commands: `url-manager:prune-hits`.
+- Commands: `url-manager:prune-hits`, `url-manager:reduce-referrers`.
 
 ## Common Pitfalls
 
@@ -251,6 +257,12 @@ Required evidence comes from installed application surfaces or asserted runtime 
 
 1. Install the package: `composer require capell-app/url-manager`.
 2. Open the package admin surface at `/admin/url-manager/redirects` and confirm URL Manager is available.
+
+## Upgrading
+
+No manual steps between minor versions.
+
+Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 
 ## Next Steps
 

@@ -19,5 +19,6 @@ final class NotFoundOpportunityData extends Data
         public readonly ?string $suggestedTargetUrl = null,
         public readonly NotFoundOpportunityStatus $status = NotFoundOpportunityStatus::Open,
         public readonly ?array $context = null,
+        public readonly ?string $referrerUrl = null,
     ) {}
 }

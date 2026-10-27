@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Capell\UrlManager\Console\Commands\PruneRedirectHitsCommand;
+use Capell\UrlManager\Console\Commands\ReduceStoredReferrersCommand;
 use Capell\UrlManager\Filament\Pages\NotFoundOpportunitiesPage;
 use Capell\UrlManager\Filament\Pages\RedirectRulesPage;
 use Capell\UrlManager\Health\UrlManagerHealthCheck;
@@ -19,9 +20,9 @@ use Capell\UrlManager\Providers\UrlManagerServiceProvider;
 
 it('declares URL Manager owned models and protected tables', function (): void {
     $manifest = capell_json_file_array(__DIR__ . '/../../capell.json');
+    assertCapellPackageDescription('url-manager', $manifest);
 
     expect((new RedirectRule)->getTable())->toBe('url_manager_redirect_rules')
-        ->and(data_get($manifest, 'description'))->toContain("site's link equity")
         ->and(data_get($manifest, 'marketplace.summary'))->toBeString()->not->toBeEmpty()
         ->and(data_get($manifest, 'marketplace.description'))->toContain('CSV import/export for bulk migrations')
         ->and(data_get($manifest, 'marketplace.screenshots'))->toBeArray()->not->toBeEmpty()
@@ -56,8 +57,8 @@ it('declares URL Manager owned models and protected tables', function (): void {
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'console-command',
             'class' => UrlManagerConsoleCommandsContribution::class,
-            'commands' => ['url-manager:prune-hits'],
-            'commandClasses' => [PruneRedirectHitsCommand::class],
+            'commands' => ['url-manager:prune-hits', 'url-manager:reduce-referrers'],
+            'commandClasses' => [PruneRedirectHitsCommand::class, ReduceStoredReferrersCommand::class],
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'scheduled-job',

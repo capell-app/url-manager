@@ -67,7 +67,7 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
         $missingTables = $this->missingTables();
 
         return new DoctorCheckResultData(
-            label: 'URL Manager redirect tables',
+            label: 'URL Manager: redirect database tables present',
             passed: $missingTables === [],
             message: $missingTables === []
                 ? 'Redirect rules, redirect hits, and not-found opportunity tables are present.'
@@ -75,6 +75,7 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
             remediation: $missingTables === []
                 ? null
                 : 'Run the Capell migrations to create the URL Manager redirect tables.',
+            id: 'legacy.url.manager.redirect.tables',
         );
     }
 
@@ -87,17 +88,18 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
 
         if (! is_array($actions) || $actions === []) {
             return new DoctorCheckResultData(
-                label: 'URL Manager action classes',
+                label: 'URL Manager: redirect tools available',
                 passed: false,
                 message: 'URL Manager actions are not declared in capell.json.',
                 remediation: 'Restore the URL Manager actions map in capell.json.',
+                id: 'legacy.url.manager.action.classes',
             );
         }
 
         $missingActions = $this->missingActionClasses();
 
         return new DoctorCheckResultData(
-            label: 'URL Manager action classes',
+            label: 'URL Manager: redirect tools available',
             passed: $missingActions === [],
             message: $missingActions === []
                 ? 'All manifest-declared URL Manager actions are autoloadable.'
@@ -105,6 +107,7 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
             remediation: $missingActions === []
                 ? null
                 : 'Check capell.json actions and the URL Manager PSR-4 autoload mapping.',
+            id: 'legacy.url.manager.action.classes',
         );
     }
 
@@ -117,10 +120,11 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
 
         if (! is_array($providers)) {
             return new DoctorCheckResultData(
-                label: 'URL Manager provider metadata',
+                label: 'URL Manager: package metadata available',
                 passed: false,
                 message: 'URL Manager provider metadata is not declared in capell.json.',
                 remediation: 'Restore URL Manager provider entries in capell.json.',
+                id: 'legacy.url.manager.provider.metadata',
             );
         }
 
@@ -134,7 +138,7 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
         $passed = $missingProviderGroups === [] && $missingProviders === [] && $missingTableMetadata === [];
 
         return new DoctorCheckResultData(
-            label: 'URL Manager provider metadata',
+            label: 'URL Manager: package metadata available',
             passed: $passed,
             message: $passed
                 ? 'Provider classes and required redirect table metadata are declared in capell.json.'
@@ -146,6 +150,7 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
             remediation: $passed
                 ? null
                 : 'Restore URL Manager provider entries and requiredTables in capell.json.',
+            id: 'legacy.url.manager.provider.metadata',
         );
     }
 

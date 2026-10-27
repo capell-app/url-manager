@@ -21,6 +21,8 @@ return [
     'download_import_template' => 'Download template',
     'prune_redirect_hits_description' => 'Prune old URL Manager redirect hits and not-found opportunities.',
     'prune_redirect_hits_result' => 'Pruned :count URL Manager retention record(s).',
+    'reduce_referrers_description' => 'Reduce stored referrers to the referring page, without query strings, fragments or parameters.',
+    'reduce_referrers_result' => 'Reduced :hits redirect hit and :opportunities 404 opportunity referrer(s).',
     'redirect_created' => 'Redirect created',
     'redirect_updated' => 'Redirect updated',
     'redirect_imported' => ':imported redirects imported. :skipped rows skipped.',

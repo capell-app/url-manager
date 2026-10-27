@@ -40,6 +40,15 @@ final class NotFoundOpportunitiesTable
                     ->searchable()
                     ->copyable()
                     ->placeholder(__('capell-url-manager::generic.no_suggestion')),
+                TextColumn::make('last_referrer_url')
+                    ->label(__('capell-url-manager::table.last_referrer_url'))
+                    ->searchable()
+                    ->copyable()
+                    ->copyableState(static fn (?string $state): ?string => $state)
+                    ->formatStateUsing(static fn (?string $state): ?string => $state === null ? null : preg_replace('#^https?://#', '', $state))
+                    ->limit(28)
+                    ->tooltip(fn (NotFoundOpportunity $record): ?string => $record->last_referrer_url)
+                    ->placeholder(__('capell-url-manager::generic.no_referrer')),
                 TextColumn::make('status')
                     ->label(__('capell-url-manager::table.status'))
                     ->badge()

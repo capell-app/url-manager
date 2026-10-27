@@ -307,129 +307,301 @@
             "id": "create-edit-redirect-form",
             "title": "Create and edit redirect rule form.",
             "package": "url-manager",
-            "surface": "frontend",
-            "targetType": "frontend-url",
-            "target": "RedirectRulesPage",
-            "url": "/screenshot-fixtures/url-manager/create-edit-redirect-form",
-            "waitFor": ".url-manager-create-edit-redirect-form",
-            "scenario": "frontend-page",
+            "surface": "admin",
+            "targetType": "admin-url",
+            "target": "RedirectRulesPage/create",
+            "url": "/screenshot-fixtures/url-manager/saved-rule",
+            "waitFor": ".fi-modal-window input[id$=\".source_url\"]:visible",
+            "scenario": "admin-index",
             "colorSchemes": ["light"],
-            "user": false,
+            "user": "admin",
             "required": false,
             "fixtureKind": "documentation-outcome-fixture",
-            "notes": "Supplementary deterministic documentation fixture; this is not an installed-app Filament capture.",
+            "notes": "Inspect the owned saved redirect in the native edit action; source, target and outcome are visible without saving changes.",
             "screenshotPath": "packages/url-manager/docs/screenshots/create-edit-redirect-form.png",
-            "useCase": "An editor creates or updates redirect rules without touching server configuration."
+            "useCase": "An editor creates or updates redirect rules without touching server configuration.",
+            "requiresPackages": ["capell-app/url-manager"],
+            "beforeWait": [
+                {
+                    "type": "fill",
+                    "selector": ".fi-ta-search-field input",
+                    "value": "/screenshot-saved-rule"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-filter-indicators:has-text(\"Search: /screenshot-saved-rule\")"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-saved-rule\") button[wire\\:click*=\"'edit'\"]"
+                }
+            ],
+            "evidenceKind": "installed-app-filament-capture",
+            "fullPage": false,
+            "intentionalVariant": {
+                "of": "installed-rule-created",
+                "reason": "The documentation edit workflow and installed saved-rule claim share the native edit modal; both document the same real saved redirect without saving changes."
+            }
         },
         {
             "id": "redirect-import-workflow",
             "title": "Redirect import workflow.",
             "package": "url-manager",
-            "surface": "frontend",
-            "targetType": "frontend-url",
-            "target": "RedirectRulesPage/importRedirectRules",
-            "url": "/screenshot-fixtures/url-manager/redirect-import-workflow",
-            "waitFor": ".url-manager-redirect-import-workflow",
-            "scenario": "frontend-page",
+            "surface": "admin",
+            "targetType": "admin-url",
+            "target": "RedirectRulesPage/previewRedirectImport",
+            "url": "/url-manager/redirects",
+            "waitFor": ".fi-modal-window :text-matches(\"rows needing attention\", \"i\"):visible",
+            "scenario": "admin-index",
             "colorSchemes": ["light"],
-            "user": false,
+            "user": "admin",
             "required": false,
             "fixtureKind": "documentation-outcome-fixture",
-            "notes": "Supplementary deterministic documentation fixture; this is not an installed-app Filament capture.",
+            "notes": "Show the real native CSV review step with its planned rows and validation summary. Do not apply the import.",
             "screenshotPath": "packages/url-manager/docs/screenshots/redirect-import-workflow.png",
-            "useCase": "A migration team imports redirect mappings in bulk after a site restructure."
+            "useCase": "A migration team imports redirect mappings in bulk after a site restructure.",
+            "requiresPackages": ["capell-app/url-manager"],
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import and export\")"
+                },
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import redirects\")"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": "textarea[id$=\".csv_contents\"]"
+                },
+                {
+                    "type": "fill",
+                    "selector": "textarea[id$=\".csv_contents\"]",
+                    "value": "source_url,target_url,status_code,match_type\n/screenshot-import-one,/pricing,301,exact\n/screenshot-import-two,/guides,308,prefix\n/screenshot-import-gone,,410,exact\n"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-modal-window button:has-text(\"Next\")"
+                }
+            ],
+            "evidenceKind": "installed-app-filament-capture",
+            "fullPage": false,
+            "intentionalVariant": {
+                "of": "installed-csv-preview",
+                "reason": "The documentation import workflow and installed CSV preview share the native Review and resolve step; no import is applied."
+            }
         },
         {
             "id": "redirect-export-workflow",
             "title": "Redirect export workflow.",
             "package": "url-manager",
-            "surface": "frontend",
-            "targetType": "frontend-url",
+            "surface": "admin",
+            "targetType": "admin-url",
             "target": "RedirectRulesPage/exportRedirectRules",
-            "url": "/screenshot-fixtures/url-manager/redirect-export-workflow",
-            "waitFor": ".url-manager-redirect-export-workflow",
-            "scenario": "frontend-page",
+            "url": "/screenshot-fixtures/url-manager/health-records",
+            "waitFor": ".fi-dropdown-panel:visible [role=\"menuitem\"] .fi-dropdown-list-item-label:text-is(\"Export redirects\")",
+            "scenario": "admin-index",
             "colorSchemes": ["light"],
-            "user": false,
+            "user": "admin",
             "required": false,
             "fixtureKind": "documentation-outcome-fixture",
-            "notes": "Supplementary deterministic documentation fixture; this is not an installed-app Filament capture.",
+            "notes": "Show the export action beside real owned redirect rows. Native CSV download contents are verified separately; no redirect mutation or import is performed.",
             "screenshotPath": "packages/url-manager/docs/screenshots/redirect-export-workflow.png",
-            "useCase": "An SEO manager exports redirect rules for review, migration handoff, or audit evidence."
+            "useCase": "An SEO manager exports redirect rules for review, migration handoff, or audit evidence.",
+            "requiresPackages": ["capell-app/url-manager"],
+            "evidenceKind": "installed-app-filament-capture",
+            "fullPage": false,
+            "beforeWait": [
+                {
+                    "type": "fill",
+                    "selector": ".fi-ta-search-field input",
+                    "value": "/screenshot-health/"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-filter-indicators:has-text(\"Search: /screenshot-health/\")"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-health/gone\")"
+                },
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import and export\")"
+                }
+            ]
         },
         {
             "id": "redirect-health-snapshot-output",
             "title": "Redirect health snapshot output.",
             "package": "url-manager",
-            "surface": "frontend",
-            "targetType": "frontend-url",
+            "surface": "admin",
+            "targetType": "admin-url",
             "target": "RedirectRulesPage",
-            "url": "/screenshot-fixtures/url-manager/redirect-health-snapshot-output",
-            "waitFor": ".url-manager-redirect-health-snapshot-output",
-            "scenario": "frontend-page",
+            "url": "/screenshot-fixtures/url-manager/health-records",
+            "waitFor": ".fi-ta-row:has-text(\"/screenshot-health/gone\")",
+            "scenario": "admin-index",
             "colorSchemes": ["light"],
-            "user": false,
+            "user": "admin",
             "required": false,
             "fixtureKind": "documentation-outcome-fixture",
-            "notes": "Supplementary deterministic documentation fixture; this is not an installed-app health capture.",
+            "notes": "Real native redirect table with owned exact, prefix and Gone rules. Match type and live activity columns are visible; hit counts remain actual observed values, with no fabricated traffic.",
             "screenshotPath": "packages/url-manager/docs/screenshots/redirect-health-snapshot-output.png",
-            "useCase": "An operator verifies URL Manager is installed, tracking redirect health, and ready for SEO remediation work."
+            "useCase": "An operator verifies URL Manager is installed, tracking redirect health, and ready for SEO remediation work.",
+            "requiresPackages": ["capell-app/url-manager"],
+            "beforeWait": [
+                {
+                    "type": "fill",
+                    "selector": ".fi-ta-search-field input",
+                    "value": "/screenshot-health/"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-health/gone\")"
+                },
+                {
+                    "type": "click",
+                    "selector": "button[aria-label=\"Column manager\"]"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-col-manager button[wire\\:click=\"resetTableColumnManager\"]"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-col-manager input[id$=\"-match_type\"]:not(:checked)"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-col-manager-actions-ctn button:has-text(\"Apply\")"
+                },
+                {
+                    "type": "click",
+                    "selector": "button[aria-label=\"Column manager\"]"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": "body:not(:has(.fi-ta-col-manager:visible))"
+                }
+            ],
+            "evidenceKind": "installed-app-filament-capture",
+            "fullPage": false,
+            "intentionalVariant": {
+                "of": "installed-active-rule-health",
+                "reason": "The documentation health snapshot and installed-rule health claim use the same native redirect table. This entry retains the documentation placement while showing actual exact, prefix and Gone outcomes and observed activity."
+            }
         },
         {
             "id": "not-found-opportunities-table",
-            "title": "Not-found opportunities table.",
+            "title": "Not-found opportunities table with Open, Ignored and Converted statuses.",
             "package": "url-manager",
-            "surface": "frontend",
-            "targetType": "frontend-url",
+            "surface": "admin",
+            "targetType": "admin-url",
             "target": "NotFoundOpportunitiesPage",
-            "url": "/screenshot-fixtures/url-manager/not-found-opportunities-table",
-            "waitFor": ".url-manager-not-found-opportunities-table",
-            "scenario": "frontend-page",
+            "url": "/screenshot-fixtures/url-manager/mixed-opportunities",
+            "waitFor": ".fi-ta-row:has-text(\"/screenshot-moved-faq\"):has-text(\"Open\")",
+            "beforeWait": [
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-press-kit\"):has-text(\"Ignored\")"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-pricing\"):has-text(\"Converted\")"
+                }
+            ],
+            "scenario": "admin-index",
             "colorSchemes": ["light"],
-            "user": false,
+            "user": "admin",
             "required": false,
             "fixtureKind": "documentation-outcome-fixture",
-            "notes": "Seed recent 404 opportunities with request counts, referrers, suggested targets, and ignored/resolved statuses.",
+            "notes": "Show the native 404 opportunity queue with source URLs, the last referring page, statuses, hit counts and last-seen values. The guarded fixture records its hits through the real frontend 404 capture, applies Ignored and Converted with the table actions, and refuses to touch any record it did not produce. A row that was only ever visited directly shows no referrer.",
             "screenshotPath": "packages/url-manager/docs/screenshots/not-found-opportunities-table.png",
             "useCase": "An SEO manager triages recurring 404 URLs and decides which ones should become redirects.",
-            "expectedState": "not-found"
+            "expectedState": "not-found",
+            "requiresPackages": ["capell-app/url-manager"],
+            "evidenceKind": "installed-app-filament-capture",
+            "fullPage": false
         },
         {
             "id": "convert-not-found-opportunity-action",
             "title": "Convert 404 opportunity to redirect action.",
             "package": "url-manager",
-            "surface": "frontend",
-            "targetType": "frontend-url",
+            "surface": "admin",
+            "targetType": "admin-url",
             "target": "NotFoundOpportunitiesPage/convertToRedirect",
-            "url": "/screenshot-fixtures/url-manager/convert-not-found-opportunity-action",
-            "waitFor": ".url-manager-convert-not-found-opportunity-action",
-            "scenario": "frontend-page",
+            "url": "/screenshot-fixtures/url-manager/open-opportunity",
+            "waitFor": ".fi-modal-window input[id$=\".target_url\"]:visible",
+            "scenario": "admin-index",
             "colorSchemes": ["light"],
-            "user": false,
+            "user": "admin",
             "required": false,
             "fixtureKind": "documentation-outcome-fixture",
-            "notes": "Supplementary deterministic documentation fixture; this is not an installed-app Filament capture.",
+            "notes": "Open the native Convert to redirect form for the guarded Open opportunity, showing its real suggested destination, status code and notes controls. Do not submit or manufacture a Converted state; the existing installed conversion capture covers completion.",
             "screenshotPath": "packages/url-manager/docs/screenshots/convert-not-found-opportunity-action.png",
             "useCase": "An editor turns a high-volume missing URL into a managed redirect from the 404 queue.",
-            "expectedState": "not-found"
+            "expectedState": "not-found",
+            "requiresPackages": ["capell-app/url-manager"],
+            "evidenceKind": "installed-app-filament-capture",
+            "fullPage": false,
+            "beforeWait": [
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-missing-guide\"):has-text(\"Open\")"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-row:has-text(\"/screenshot-missing-guide\") button:has-text(\"Convert to redirect\")"
+                }
+            ]
         },
         {
             "id": "redirect-conflict-validation-error",
             "title": "Redirect conflict validation error.",
             "package": "url-manager",
-            "surface": "frontend",
-            "targetType": "frontend-url",
-            "target": "RedirectRulesPage/createRedirect",
-            "url": "/screenshot-fixtures/url-manager/redirect-conflict-validation-error",
-            "waitFor": ".url-manager-redirect-conflict-validation-error",
-            "scenario": "frontend-page",
+            "surface": "admin",
+            "targetType": "admin-url",
+            "target": "RedirectRulesPage/previewRedirectImport",
+            "url": "/url-manager/redirects",
+            "waitFor": ".fi-modal-window :text-matches(\"rows needing attention\", \"i\"):visible",
+            "scenario": "admin-index",
             "colorSchemes": ["light"],
-            "user": false,
+            "user": "admin",
             "required": false,
             "fixtureKind": "documentation-outcome-fixture",
-            "notes": "Supplementary deterministic documentation fixture; this is not an installed-app Filament capture.",
+            "notes": "Show the real native CSV review step with its planned rows and validation summary. Do not apply the import.",
             "screenshotPath": "packages/url-manager/docs/screenshots/redirect-conflict-validation-error.png",
-            "useCase": "An editor sees why a redirect cannot be created and avoids a loop or duplicate mapping."
+            "useCase": "An editor sees why a redirect cannot be created and avoids a loop or duplicate mapping.",
+            "requiresPackages": ["capell-app/url-manager"],
+            "beforeWait": [
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import and export\")"
+                },
+                {
+                    "type": "click",
+                    "selector": "button:has-text(\"Import redirects\")"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": "textarea[id$=\".csv_contents\"]"
+                },
+                {
+                    "type": "fill",
+                    "selector": "textarea[id$=\".csv_contents\"]",
+                    "value": "source_url,target_url,status_code\n/screenshot-conflict,/first,301\n/screenshot-conflict,/second,301\n"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-modal-window button:has-text(\"Next\")"
+                }
+            ],
+            "evidenceKind": "installed-app-filament-capture",
+            "fullPage": false,
+            "intentionalVariant": {
+                "of": "installed-conflict-rejected",
+                "reason": "The documentation conflict claim and installed rejection claim share the native duplicate-source review, showing the real blocking conflict without applying the import."
+            }
         },
         {
             "id": "public-redirect-and-gone-output",

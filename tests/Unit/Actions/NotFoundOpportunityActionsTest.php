@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Capell\UrlManager\Actions\BuildNotFoundRedirectSuggestionsAction;
 use Capell\UrlManager\Actions\ConvertNotFoundOpportunityToRedirectAction;
 use Capell\UrlManager\Actions\ImportSeoSuiteBrokenLinksAction;
+use Capell\UrlManager\Actions\NormalizeReferrerUrlAction;
 use Capell\UrlManager\Actions\RecordNotFoundOpportunityAction;
 use Capell\UrlManager\Actions\SetNotFoundOpportunityStatusAction;
 use Capell\UrlManager\Actions\UpsertRedirectRuleAction;
@@ -160,3 +161,47 @@ function urlManagerModelId(Model $model): int
 
     return $id;
 }
+
+it('reduces a referrer to its page and drops everything that can carry private data', function (?string $header, ?string $expected): void {
+    expect(NormalizeReferrerUrlAction::run($header))->toBe($expected);
+})->with([
+    'query and fragment removed' => ['https://Example.test/blog/post?token=secret&utm_source=x#comments', 'https://example.test/blog/post'],
+    'credentials removed' => ['https://user:pass@example.test/page', 'https://example.test/page'],
+    'port kept' => ['http://example.test:8080/a', 'http://example.test:8080/a'],
+    'bare host gets a root path' => ['https://example.test', 'https://example.test/'],
+    'surrounding whitespace' => ['  https://example.test/a  ', 'https://example.test/a'],
+    'not http' => ['android-app://com.example/path', null],
+    'relative' => ['/just/a/path', null],
+    'garbage' => ['http:///', null],
+    'empty' => ['', null],
+    'missing' => [null, null],
+    'matrix parameter with a token' => ['https://x.test/reset/TOKEN123;jsessionid=ABC?x=1', 'https://x.test/reset/TOKEN123'],
+    'matrix parameter on every segment' => ['https://x.test/a;k=v/b;k2=v2/c', 'https://x.test/a/b/c'],
+    'invalid utf-8' => ["https://x.test/caf\xE9", null],
+    'markup in the host' => ['https://<script>.test/a', null],
+    'space in the host' => ['https://exa mple.test/a', null],
+    'control character' => ["https://x.test/a\x00b", null],
+    'underscore host label' => ['https://my_app.example.test/a', 'https://my_app.example.test/a'],
+    'bracketed ipv6 host' => ['http://[2001:db8::1]:8080/a', 'http://[2001:db8::1]:8080/a'],
+    'invalid ipv6 host' => ['http://[zz]/a', null],
+    'leading dash host' => ['https://-bad.test/a', null],
+    'backslash' => ['https://x.test/a\\b', null],
+    'longer than the column' => ['https://example.test/' . str_repeat('a', 2100), null],
+]);
+
+it('keeps the most recent known referrer when a later visit arrives without one', function (): void {
+    RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(
+        sourceUrl: '/gone',
+        referrerUrl: 'https://search.example/results?q=private',
+    ));
+    $afterDirectVisit = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(sourceUrl: '/gone'));
+    $afterNewReferrer = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(
+        sourceUrl: '/gone',
+        referrerUrl: 'https://blog.example/post#links',
+    ));
+
+    expect($afterDirectVisit->last_referrer_url)->toBe('https://search.example/results')
+        ->and($afterNewReferrer->last_referrer_url)->toBe('https://blog.example/post')
+        ->and(NotFoundOpportunity::query()->count())->toBe(1)
+        ->and($afterNewReferrer->hit_count)->toBe(3);
+});

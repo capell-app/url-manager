@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
-    "description": "URL Manager keeps your site's link equity intact when pages move or get renamed. It auto-creates redirects when a page URL changes, resolves exact, prefix, and regex rules on the live request, and tracks hit counts so you can see which redirects matter. Repeated 404s and SEO Suite broken-link findings surface as one-click redirect opportunities, with CSV import/export for bulk migrations. Built for editors and SEO teams who need redirect hygiene without touching server config.",
+    "description": "Preserve useful links with redirect rules, changed-URL handling and gone responses. Review redirect hits and not-found opportunities, then turn observed misses into managed rules.",
     "product": {
         "group": "Capell Search & SEO",
         "tier": "premium",
@@ -54,9 +54,13 @@
         {
             "type": "console-command",
             "class": "Capell\\UrlManager\\Manifest\\UrlManagerConsoleCommandsContribution",
-            "commands": ["url-manager:prune-hits"],
+            "commands": [
+                "url-manager:prune-hits",
+                "url-manager:reduce-referrers"
+            ],
             "commandClasses": [
-                "Capell\\UrlManager\\Console\\Commands\\PruneRedirectHitsCommand"
+                "Capell\\UrlManager\\Console\\Commands\\PruneRedirectHitsCommand",
+                "Capell\\UrlManager\\Console\\Commands\\ReduceStoredReferrersCommand"
             ]
         },
         {
@@ -79,7 +83,9 @@
                 "2026_05_31_000003_create_url_manager_not_found_opportunities_table",
                 "2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table",
                 "2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table",
-                "2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager"
+                "2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager",
+                "2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table",
+                "2026_10_21_120100_reduce_stored_redirect_hit_referrers"
             ]
         }
     ],

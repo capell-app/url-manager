@@ -7,6 +7,7 @@ return [
     'csv_file' => 'CSV file',
     'hit_count' => 'Hits',
     'last_hit_at' => 'Last hit',
+    'last_referrer_url' => 'Last referrer',
     'last_seen_at' => 'Last seen',
     'match_type' => 'Match',
     'notes' => 'Notes',
@@ -17,7 +18,7 @@ return [
     'status_code' => 'Status code',
     'suggested_target_url' => 'Suggested target',
     'target_url' => 'Target URL',
-    'outcome' => 'Outcome',
+    'outcome' => 'Redirect type',
     'route' => 'Route',
     'activity' => 'Activity',
 ];

@@ -49,7 +49,18 @@ final class RedirectRuleForm
                     ->columnSpanFull(),
                 Select::make('outcome')
                     ->label(__('capell-url-manager::table.outcome'))
-                    ->options(RedirectOutcome::class)
+                    ->enum(RedirectOutcome::class)
+                    ->options(function (Get $get): array {
+                        $statusCode = self::nullableInt($get('status_code')) ?? 301;
+                        $selected = RedirectOutcome::forStatusCode($statusCode);
+                        $options = [];
+                        foreach (RedirectOutcome::cases() as $outcome) {
+                            $options[$outcome->value] = $outcome->getLabel($outcome === $selected ? $statusCode : null);
+                        }
+
+                        return $options;
+                    })
+                    ->helperText(fn (Get $get): string => (string) __('capell-url-manager::generic.' . RedirectOutcome::forStatusCode(self::nullableInt($get('status_code')) ?? 301)->value . '_helper'))
                     ->default(RedirectOutcome::PermanentMove->value)
                     ->afterStateHydrated(function (Select $component, Get $get): void {
                         $component->state(RedirectOutcome::forStatusCode(self::nullableInt($get('status_code')) ?? 301)->value);

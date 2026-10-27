@@ -29,7 +29,7 @@ final class RecordRedirectHitAction
         /** @var RedirectHit $redirectHit */
         $redirectHit = $redirectRule->hits()->create([
             'request_url' => mb_substr($requestUrl, 0, 2048),
-            'referer_url' => $refererUrl === null ? null : mb_substr($refererUrl, 0, 2048),
+            'referer_url' => NormalizeReferrerUrlAction::run($refererUrl),
             'user_agent_hash' => $this->nullableHash($userAgent),
             'ip_hash' => $this->nullableHash($ipAddress),
             'hit_at' => $hitAt,

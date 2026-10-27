@@ -16,7 +16,9 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Wizard;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
@@ -24,6 +26,7 @@ use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Cache\Events\KeyWritten;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -271,3 +274,97 @@ it('does not issue per-row queries for the default table descriptions', function
         DB::disableQueryLog();
     }
 });
+
+it('pluralises each import summary count in the review and apply steps', function (int $creates, int $updates, int $attention, string $expected): void {
+    Gate::define(UrlManagerPermission::ManageRedirectRules->value, static fn (?object $user = null): bool => true);
+    $page = resolve(RedirectRulesPage::class);
+    $page->mountedActions = [['name' => 'importRedirectRules', 'data' => []]];
+
+    $csv = "source_url,target_url\n";
+
+    for ($index = 0; $index < $creates; $index++) {
+        $csv .= "/create-{$index},/destination\n";
+    }
+
+    for ($index = 0; $index < $updates; $index++) {
+        UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: "/update-{$index}", targetUrl: '/previous'));
+        $csv .= "/update-{$index},/destination\n";
+    }
+
+    for ($index = 0; $index < $attention; $index++) {
+        $csv .= "/invalid-{$index},\n";
+    }
+
+    if ($creates + $updates + $attention > 0) {
+        $page->reviewImport($csv);
+    }
+
+    $table = RedirectRulesPage::table(Table::make($page));
+    $import = $table->getAction('importRedirectRules');
+    throw_unless($import instanceof Action, RuntimeException::class);
+    $schema = $import->getSchema(Schema::make($page)->statePath('mountedActions.0.data'));
+    throw_unless($schema instanceof Schema, RuntimeException::class);
+    $summaries = collect($schema->getFlatComponents(withHidden: true))
+        ->filter(fn ($component): bool => $component instanceof TextEntry && in_array($component->getName(), ['import_review', 'apply_summary'], true));
+
+    expect($summaries)->toHaveCount(2);
+    foreach ($summaries as $summary) {
+        expect($summary->getState())->toBe($expected)
+            ->and($summary->toHtml())->toContain($expected);
+    }
+})->with([
+    [0, 0, 0, '0 new redirects, 0 updates, 0 rows needing attention.'],
+    [1, 1, 1, '1 new redirect, 1 update, 1 row needing attention.'],
+    [2, 2, 2, '2 new redirects, 2 updates, 2 rows needing attention.'],
+    [12, 12, 12, '12 new redirects, 12 updates, 12 rows needing attention.'],
+    [1, 2, 0, '1 new redirect, 2 updates, 0 rows needing attention.'],
+    [0, 1, 2, '0 new redirects, 1 update, 2 rows needing attention.'],
+    [2, 0, 1, '2 new redirects, 0 updates, 1 row needing attention.'],
+]);
+
+it('explains each redirect choice and displays the actual response code once', function (int $status, bool $changedInAdvanced): void {
+    $page = resolve(RedirectRulesPage::class);
+    $page->mountedActions = [['name' => 'edit', 'data' => []]];
+
+    $schema = RedirectRuleForm::configure(Schema::make($page)->statePath('mountedActions.0.data'));
+    $schema->fill(['source_url' => '/old', 'target_url' => '/new', 'status_code' => $changedInAdvanced ? 301 : $status]);
+    if ($changedInAdvanced) {
+        $code = collect($schema->getFlatComponents(withHidden: true))
+            ->first(fn ($field): bool => $field instanceof Select && $field->getName() === 'status_code');
+        throw_unless($code instanceof Select, RuntimeException::class, 'Expected the exact response code control.');
+        $code->state($status)->callAfterStateUpdated();
+    }
+
+    $outcome = collect($schema->getFlatComponents(withHidden: true))
+        ->first(fn ($field): bool => $field instanceof Select && $field->getName() === 'outcome');
+    throw_unless($outcome instanceof Select, RuntimeException::class, 'Expected the redirect type selector.');
+
+    $helper = $outcome->getChildComponents('below_content')[0] ?? null;
+    throw_unless($helper instanceof Text, RuntimeException::class, 'Expected redirect guidance below the selector.');
+    $text = static fn (mixed $value): string => $value instanceof Htmlable ? $value->toHtml() : (is_string($value) ? $value : '');
+    $selected = RedirectOutcome::forStatusCode($status);
+    $helperKey = 'capell-url-manager::generic.' . $selected->value . '_helper';
+    expect($text($outcome->getLabel()))->toBe(__('capell-url-manager::table.outcome'))
+        ->and($text($helper->getContent()))->toBe(__($helperKey))->not->toBe($helperKey);
+
+    $selectedLabel = $text($outcome->getOptionLabel());
+    expect($selectedLabel)->toContain('(' . $status . ')')
+        ->and(substr_count($selectedLabel, '('))->toBe(1);
+
+    foreach (RedirectOutcome::cases() as $choice) {
+        $expectedCode = $choice === $selected ? $status : $choice->defaultStatusCode();
+        $optionLabel = $outcome->getOptions()[$choice->value];
+        throw_unless(is_string($optionLabel), RuntimeException::class, 'Expected a translated redirect option label.');
+        expect($optionLabel)->toBe($choice->getLabel($expectedCode))
+            ->toContain('(' . $expectedCode . ')')
+            ->and(substr_count($optionLabel, '('))->toBe(1);
+    }
+
+    $table = RedirectRulesPage::table(Table::make($page));
+    $column = $table->getColumn('status_code');
+    throw_unless($column instanceof TextColumn, RuntimeException::class, 'Expected the redirect type column.');
+    $label = $column->record(new RedirectRule(['status_code' => $status]))->formatState($status);
+    $label = $text($label);
+    expect($label)->toContain('(' . $status . ')')
+        ->and(substr_count($label, '('))->toBe(1);
+})->with([301, 302, 307, 308, 410])->with([false, true]);

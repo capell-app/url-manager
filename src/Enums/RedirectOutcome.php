@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Enums;
 
 use Filament\Support\Contracts\HasLabel;
+use Override;
 
 enum RedirectOutcome: string implements HasLabel
 {
@@ -21,9 +22,12 @@ enum RedirectOutcome: string implements HasLabel
         };
     }
 
-    public function getLabel(): string
+    #[Override]
+    public function getLabel(?int $statusCode = null): string
     {
-        return (string) __('capell-url-manager::generic.' . $this->value);
+        return (string) __('capell-url-manager::generic.' . $this->value, [
+            'code' => $statusCode ?? $this->defaultStatusCode(),
+        ]);
     }
 
     public function defaultStatusCode(): int

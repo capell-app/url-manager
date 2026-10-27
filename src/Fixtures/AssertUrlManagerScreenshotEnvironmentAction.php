@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Capell\UrlManager\Actions;
+namespace Capell\UrlManager\Fixtures;
 
 use Capell\ScreenshotFixtures\FixtureState;
 use Lorisleiva\Actions\Concerns\AsFake;
