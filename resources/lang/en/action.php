@@ -26,7 +26,7 @@ return [
     'redirect_created' => 'Redirect created',
     'redirect_updated' => 'Redirect updated',
     'redirect_imported' => ':imported redirects imported. :skipped rows skipped.',
-    'redirect_import_cache_pending' => 'The redirects were committed, but runtime cache invalidation is pending and should be retried.',
+    'redirect_import_cache_pending' => 'The redirects were saved, but the cache could not be refreshed. Select Retry cache refresh to update the site.',
     'import_export' => 'Import and export',
     'upload_import' => 'Upload',
     'review_import' => 'Review and resolve',

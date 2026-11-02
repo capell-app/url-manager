@@ -23,6 +23,8 @@ return new class extends Migration
     /**
      * The original headers are not kept anywhere, so there is nothing to restore;
      * the reduced values stay as they are.
+     *
+     * @migration-forward-only Raw referrer query strings are permanently removed for privacy.
      */
     public function down(): void {}
 };

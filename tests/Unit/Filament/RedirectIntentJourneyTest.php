@@ -17,6 +17,8 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
+use Filament\Notifications\NotificationMailbox;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Wizard;
@@ -226,6 +228,7 @@ it('reviews staged and temporary uploads through the import wizard before allowi
 
 it('retries pending import cache invalidation without writing the rules again', function (): void {
     Gate::define(UrlManagerPermission::ManageRedirectRules->value, static fn (?object $user = null): bool => true);
+    app()->singleton(NotificationMailbox::class);
     $fail = true;
     Event::listen(KeyWritten::class, static function (KeyWritten $event) use (&$fail): void {
         if ($fail && $event->key === 'capell-url-manager.redirects.runtime-cache-version') {
@@ -236,7 +239,21 @@ it('retries pending import cache invalidation without writing the rules again', 
     $page = resolve(RedirectRulesPage::class);
     $csv = "source_url,target_url\n/cache-retry,/destination\n";
     $page->reviewImport($csv);
-    expect($page->applyImport($csv)->runtimeCacheInvalidationPending)->toBeTrue();
+    $table = RedirectRulesPage::table(Table::make($page));
+    $import = $table->getAction('importRedirectRules');
+    $retry = $table->getAction('retryImportCacheInvalidation');
+    throw_unless($import instanceof Action && $retry instanceof Action, RuntimeException::class);
+    expect($retry->isVisible())->toBeFalse();
+    $import->call(['data' => ['csv_contents' => $csv]]);
+    Notification::assertNotified(Notification::make()
+        ->title('1 redirects imported. 0 rows skipped.')
+        ->body('The redirects were saved, but the cache could not be refreshed. Select Retry cache refresh to update the site.')
+        ->warning());
+    $retry = RedirectRulesPage::table(Table::make($page))->getAction('retryImportCacheInvalidation');
+    throw_unless($retry instanceof Action, RuntimeException::class);
+    expect(data_get($page->redirectImportReceipt, 'runtimeCacheInvalidationPending'))->toBeTrue()
+        ->and($retry->isVisible())->toBeTrue()
+        ->and($retry->getLabel())->toBe('Retry cache refresh');
     $before = RedirectRule::query()->first()?->getAttributes();
     $page->retryImportCacheInvalidation();
 
