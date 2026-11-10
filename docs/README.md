@@ -1,6 +1,6 @@
 # URL Manager Docs
 
-Start with the package [README](../README.md) for the managed redirect, changed URL, 404 opportunity, import/export, canonical URL, and SEO Suite integration points.
+Start with the package [README](../README.md) for the managed redirect, changed URL, 404 opportunity, import/export, SEO Suite broken-link import and deprecated canonical URL (`BuildCanonicalUrlAction`, removed in the next major release; see the README Upgrading section) integration points.
 
 ## Guides
 

@@ -9,8 +9,11 @@ use Capell\Core\Contracts\RedirectResolver;
 use Capell\Core\Enums\PackageTypeEnum;
 use Capell\Core\Events\PageUrlChanged;
 use Capell\Core\Facades\CapellCore;
+use Capell\Core\Models\Language;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
+use Capell\Core\Support\TableName;
 use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
+use Capell\UrlManager\Actions\ReconcileNotFoundOpportunityLanguagesAction;
 use Capell\UrlManager\Console\Commands\PruneRedirectHitsCommand;
 use Capell\UrlManager\Console\Commands\ReduceStoredReferrersCommand;
 use Capell\UrlManager\Filament\Pages\NotFoundOpportunitiesPage;
@@ -54,6 +57,8 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
                 '2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager',
                 '2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table',
                 '2026_10_21_120100_reduce_stored_redirect_hit_referrers',
+                '2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table',
+                '2026_11_04_120000_bound_url_manager_not_found_opportunities',
             ]);
     }
 
@@ -65,6 +70,7 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
             ->registerProtectedTables()
             ->registerRedirectResolver()
             ->registerChangedUrlListener()
+            ->registerLanguageDeletionListener()
             ->registerRetentionSchedule()
             ->registerAdminPages()
             // Resolved registries apply immediately, so preserve fresh-boot registration order.
@@ -88,9 +94,9 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
 
     private function registerProtectedTables(): self
     {
-        CapellCore::registerProtectedTable('url_manager_redirect_rules');
-        CapellCore::registerProtectedTable('url_manager_redirect_hits');
-        CapellCore::registerProtectedTable('url_manager_not_found_opportunities');
+        CapellCore::registerProtectedTable(TableName::resolve('url_manager_redirect_rules'));
+        CapellCore::registerProtectedTable(TableName::resolve('url_manager_redirect_hits'));
+        CapellCore::registerProtectedTable(TableName::resolve('url_manager_not_found_opportunities'));
 
         return $this;
     }
@@ -120,6 +126,21 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
         if (class_exists(PageUrlChanged::class)) {
             Event::listen(PageUrlChanged::class, [RecordRedirectForChangedPageUrl::class, 'handle']);
         }
+
+        return $this;
+    }
+
+    private function registerLanguageDeletionListener(): self
+    {
+        // Languages soft-delete; only a permanent delete lets the foreign key null
+        // language_id, so that is when the 404 opportunities must be moved first.
+        Language::forceDeleting(static function (Language $language): void {
+            $languageId = $language->getKey();
+
+            if (is_int($languageId)) {
+                ReconcileNotFoundOpportunityLanguagesAction::run($languageId);
+            }
+        });
 
         return $this;
     }

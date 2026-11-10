@@ -8,8 +8,10 @@ use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
 use Capell\UrlManager\Actions\RecordNotFoundOpportunityAction;
 use Capell\UrlManager\Data\NotFoundOpportunityData;
+use Capell\UrlManager\Exceptions\NotFoundOpportunityCapacityReachedException;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -32,9 +34,14 @@ final class RecordNotFoundOpportunityMiddleware
             return $response;
         }
 
-        // Recording is bookkeeping: a persistence failure must never replace the
-        // visitor's 404 response with an error page.
+        // Recording is bookkeeping: a cache or persistence failure, including the
+        // rate limiter's cache, must never replace the visitor's 404 response
+        // with an error page.
         try {
+            if ($this->clientExceededRecordingBudget($request)) {
+                return $response;
+            }
+
             RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(
                 sourceUrl: $request->getRequestUri(),
                 siteId: $this->modelKey($request->attributes->get('site')),
@@ -44,11 +51,35 @@ final class RecordNotFoundOpportunityMiddleware
                 ],
                 referrerUrl: $request->headers->get('referer'),
             ));
+        } catch (NotFoundOpportunityCapacityReachedException) {
+            // Expected once the table is full; existing URLs still count.
         } catch (Throwable $exception) {
+            // A database failure rolls the admission back, so nothing is recorded;
+            // the visitor still gets the ordinary 404.
             report($exception);
         }
 
         return $response;
+    }
+
+    /**
+     * A scanner walking thousands of paths from one address would otherwise write
+     * one row per probe. The visitor still gets the 404; only the bookkeeping stops.
+     * The limiter key is a hash, so no client address is stored.
+     */
+    private function clientExceededRecordingBudget(Request $request): bool
+    {
+        $configured = config('capell-url-manager.not_found.max_recordings_per_client_per_minute', 30);
+        $limit = max(1, is_numeric($configured) ? (int) $configured : 30);
+        $key = 'capell-url-manager:not-found-client:' . hash('sha256', (string) $request->ip());
+
+        if (RateLimiter::tooManyAttempts($key, $limit)) {
+            return true;
+        }
+
+        RateLimiter::hit($key, 60);
+
+        return false;
     }
 
     private function isIgnoredPath(string $path): bool

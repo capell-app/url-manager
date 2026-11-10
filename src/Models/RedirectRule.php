@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Models;
 
+use Capell\Core\Concerns\HasCapellTable;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
 use Capell\UrlManager\Enums\RedirectMatchType;
@@ -36,6 +37,8 @@ use Override;
  */
 class RedirectRule extends Model
 {
+    use HasCapellTable;
+
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
 
@@ -86,6 +89,7 @@ class RedirectRule extends Model
         return $this->hasMany(RedirectHit::class, 'redirect_rule_id');
     }
 
+    #[Override]
     protected static function booted(): void
     {
         static::saving(static function (self $redirectRule): void {

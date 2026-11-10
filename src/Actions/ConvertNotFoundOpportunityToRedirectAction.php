@@ -4,21 +4,32 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Actions;
 
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\UrlManager\Data\ConvertNotFoundOpportunityData;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\NotFoundOpportunityStatus;
 use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectRule;
+use Illuminate\Auth\Access\AuthorizationException;
 use InvalidArgumentException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
+/**
+ * Turns a 404 opportunity into a redirect rule for the opportunity's site.
+ *
+ * An editor's request passes their SiteAccess: the opportunity must belong to a
+ * site they may manage, and a site-less (install-wide) opportunity needs access
+ * to every site. Only trusted system callers (console fixtures) omit it.
+ *
+ * @method static RedirectRule run(ConvertNotFoundOpportunityData $data, ?SiteAccess $access = null)
+ */
 final class ConvertNotFoundOpportunityToRedirectAction
 {
     use AsFake;
     use AsObject;
 
-    public function handle(ConvertNotFoundOpportunityData $data): RedirectRule
+    public function handle(ConvertNotFoundOpportunityData $data, ?SiteAccess $access = null): RedirectRule
     {
         /** @var NotFoundOpportunity|null $opportunity */
         $opportunity = NotFoundOpportunity::query()->find($data->opportunityId);
@@ -27,6 +38,12 @@ final class ConvertNotFoundOpportunityToRedirectAction
             $opportunity instanceof NotFoundOpportunity,
             InvalidArgumentException::class,
             __('capell-url-manager::validation.not_found_opportunity_missing'),
+        );
+
+        throw_if(
+            $access instanceof SiteAccess && ! $this->mayManage($access, $opportunity),
+            AuthorizationException::class,
+            __('capell-url-manager::validation.site_not_authorised'),
         );
 
         $targetUrl = $data->targetUrl ?? $opportunity->suggested_target_url;
@@ -56,5 +73,12 @@ final class ConvertNotFoundOpportunityToRedirectAction
         ])->save();
 
         return $redirectRule;
+    }
+
+    private function mayManage(SiteAccess $access, NotFoundOpportunity $opportunity): bool
+    {
+        $siteId = $opportunity->site_id;
+
+        return $siteId === null ? $access->isGlobal() : $access->canSiteId((int) $siteId);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Actions;
 
+use Capell\Core\Support\TableName;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -49,13 +50,13 @@ final class ReduceStoredReferrersAction
      */
     public function reduceRedirectHits(): int
     {
-        if (! Schema::hasTable(self::HITS) || ! Schema::hasColumn(self::HITS, 'referer_url')) {
+        if (! Schema::hasTable(TableName::resolve(self::HITS)) || ! Schema::hasColumn(TableName::resolve(self::HITS), 'referer_url')) {
             return 0;
         }
 
         $changed = 0;
 
-        DB::table(self::HITS)->whereNotNull('referer_url')->chunkById(self::ChunkSize, function (Collection $rows) use (&$changed): void {
+        DB::table(TableName::resolve(self::HITS))->whereNotNull('referer_url')->chunkById(self::ChunkSize, function (Collection $rows) use (&$changed): void {
             /** @var array<string, list<int|string>> $idsByValue */
             $idsByValue = [];
             /** @var list<int|string> $clearedIds */
@@ -77,11 +78,11 @@ final class ReduceStoredReferrersAction
 
             DB::transaction(function () use ($idsByValue, $clearedIds, &$changed): void {
                 if ($clearedIds !== []) {
-                    $changed += DB::table(self::HITS)->whereIn('id', $clearedIds)->update(['referer_url' => null]);
+                    $changed += DB::table(TableName::resolve(self::HITS))->whereIn('id', $clearedIds)->update(['referer_url' => null]);
                 }
 
                 foreach ($idsByValue as $value => $ids) {
-                    $changed += DB::table(self::HITS)->whereIn('id', $ids)->update(['referer_url' => (string) $value]);
+                    $changed += DB::table(TableName::resolve(self::HITS))->whereIn('id', $ids)->update(['referer_url' => (string) $value]);
                 }
             });
         });
@@ -103,13 +104,13 @@ final class ReduceStoredReferrersAction
      */
     public function reduceOpportunityContexts(): int
     {
-        if (! Schema::hasTable(self::OPPORTUNITIES) || ! Schema::hasColumn(self::OPPORTUNITIES, 'last_referrer_url')) {
+        if (! Schema::hasTable(TableName::resolve(self::OPPORTUNITIES)) || ! Schema::hasColumn(TableName::resolve(self::OPPORTUNITIES), 'last_referrer_url')) {
             return 0;
         }
 
         $changed = 0;
 
-        DB::table(self::OPPORTUNITIES)->whereNotNull('context')->chunkById(self::ChunkSize, function (Collection $rows) use (&$changed): void {
+        DB::table(TableName::resolve(self::OPPORTUNITIES))->whereNotNull('context')->chunkById(self::ChunkSize, function (Collection $rows) use (&$changed): void {
             DB::transaction(function () use ($rows, &$changed): void {
                 foreach ($rows as $row) {
                     $context = json_decode((string) $row->context, false);
@@ -121,7 +122,7 @@ final class ReduceStoredReferrersAction
                     $raw = $context->referer;
                     unset($context->referer);
 
-                    $query = DB::table(self::OPPORTUNITIES)->where('id', $row->id)->where('context', $row->context);
+                    $query = DB::table(TableName::resolve(self::OPPORTUNITIES))->where('id', $row->id)->where('context', $row->context);
 
                     if ($row->last_referrer_url === null) {
                         $query->whereNull('last_referrer_url');

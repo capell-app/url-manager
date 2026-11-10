@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\UrlManager\Actions\BuildNotFoundRedirectSuggestionsAction;
 use Capell\UrlManager\Actions\ConvertNotFoundOpportunityToRedirectAction;
 use Capell\UrlManager\Actions\ImportSeoSuiteBrokenLinksAction;
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+
+require_once dirname(__DIR__, 2) . '/Helpers.php';
 
 it('records repeat 404 opportunities against the same normalized source', function (): void {
     RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(
@@ -54,6 +57,7 @@ it('suggests redirect targets for matching 404 slugs from existing rules', funct
 });
 
 it('imports seo suite broken link rows as 404 opportunities when seo suite is available', function (): void {
+    config(['app.url' => 'https://example.test']);
     Schema::dropIfExists('broken_links');
     Schema::create('broken_links', function (Blueprint $table): void {
         $table->id();
@@ -80,10 +84,25 @@ it('imports seo suite broken link rows as 404 opportunities when seo suite is av
         ],
     ]);
 
-    $imported = ImportSeoSuiteBrokenLinksAction::run(siteId: 1, languageId: 1);
+    // The linking page carries the site the opportunity is recorded against.
+    Schema::withoutForeignKeyConstraints(static function (): void {
+        DB::table('pages')->insert([
+            'id' => 10,
+            'name' => 'Linking page',
+            'blueprint_id' => 1,
+            'layout_id' => 1,
+            'site_id' => 1,
+            '_lft' => 1,
+            '_rgt' => 2,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    });
+
+    $imported = ImportSeoSuiteBrokenLinksAction::run(SiteAccess::forActor(urlManagerActor()), siteId: 1, languageId: 1);
     $opportunity = NotFoundOpportunity::query()->first();
 
-    expect($imported)->toBe(1)
+    expect($imported->created)->toBe(1)
         ->and($opportunity?->source_url)->toBe('/missing-page')
         ->and($opportunity?->site_id)->toBe(1)
         ->and($opportunity?->language_id)->toBe(1)

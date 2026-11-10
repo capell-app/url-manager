@@ -20,5 +20,7 @@ final class NotFoundOpportunityData extends Data
         public readonly NotFoundOpportunityStatus $status = NotFoundOpportunityStatus::Open,
         public readonly ?array $context = null,
         public readonly ?string $referrerUrl = null,
+        // False records the URL without counting a visit (an import, not a miss).
+        public readonly bool $countsAsHit = true,
     ) {}
 }

@@ -29,4 +29,5 @@ return [
     'redirect_graph_ambient_transaction' => 'Redirect rules cannot be changed inside an existing database transaction.',
     'import_scope_not_found' => 'The :field scope ID :id must identify an existing record.',
     'import_review_required' => 'Review a non-empty CSV and resolve every row needing attention before applying.',
+    'site_not_authorised' => 'You can only manage 404 opportunities for sites you are assigned to. Ask an administrator for access to this site.',
 ];

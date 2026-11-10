@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Capell\UrlManager\Actions\AuditRedirectRuleScopeKeyMigrationAction;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -16,7 +17,7 @@ return new class extends Migration
 
     public function up(): void
     {
-        if (! Schema::hasTable(self::TABLE)) {
+        if (! Schema::hasTable(TableName::resolve(self::TABLE))) {
             return;
         }
 
@@ -31,26 +32,26 @@ return new class extends Migration
             );
         }
 
-        Schema::table(self::TABLE, function (Blueprint $table): void {
-            if (! Schema::hasColumn(self::TABLE, 'site_scope_key')) {
+        Schema::table(TableName::resolve(self::TABLE), function (Blueprint $table): void {
+            if (! Schema::hasColumn(TableName::resolve(self::TABLE), 'site_scope_key')) {
                 $table->unsignedBigInteger('site_scope_key')->default(0)->after('site_id');
             }
 
-            if (! Schema::hasColumn(self::TABLE, 'language_scope_key')) {
+            if (! Schema::hasColumn(TableName::resolve(self::TABLE), 'language_scope_key')) {
                 $table->unsignedBigInteger('language_scope_key')->default(0)->after('language_id');
             }
         });
 
-        DB::table(self::TABLE)->update([
+        DB::table(TableName::resolve(self::TABLE))->update([
             'site_scope_key' => DB::raw('COALESCE(site_id, 0)'),
             'language_scope_key' => DB::raw('COALESCE(language_id, 0)'),
         ]);
 
-        if (! Schema::hasIndex(self::TABLE, self::UNIQUE_INDEX)) {
-            Schema::table(self::TABLE, function (Blueprint $table): void {
+        if (! Schema::hasIndex(TableName::resolve(self::TABLE), TableName::namedIndex('url_manager_redirect_rules', self::UNIQUE_INDEX))) {
+            Schema::table(TableName::resolve(self::TABLE), function (Blueprint $table): void {
                 $table->unique(
                     ['site_scope_key', 'language_scope_key', 'source_hash', 'match_type'],
-                    self::UNIQUE_INDEX,
+                    TableName::namedIndex('url_manager_redirect_rules', self::UNIQUE_INDEX),
                 );
             });
         }
@@ -58,12 +59,12 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (! Schema::hasTable(self::TABLE) || ! Schema::hasIndex(self::TABLE, self::UNIQUE_INDEX)) {
+        if (! Schema::hasTable(TableName::resolve(self::TABLE)) || ! Schema::hasIndex(TableName::resolve(self::TABLE), TableName::namedIndex('url_manager_redirect_rules', self::UNIQUE_INDEX))) {
             return;
         }
 
-        Schema::table(self::TABLE, function (Blueprint $table): void {
-            $table->dropUnique(self::UNIQUE_INDEX);
+        Schema::table(TableName::resolve(self::TABLE), function (Blueprint $table): void {
+            $table->dropUnique(TableName::namedIndex('url_manager_redirect_rules', self::UNIQUE_INDEX));
         });
     }
 };

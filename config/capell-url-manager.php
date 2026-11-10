@@ -27,6 +27,11 @@ return [
     'not_found' => [
         'capture_middleware_enabled' => true,
         'retention_days' => 180,
+        // Misses one client address may record per minute; further misses still
+        // return 404 but are not counted, so a scanner cannot flood the table.
+        'max_recordings_per_client_per_minute' => 30,
+        // Distinct missed URLs kept at most; existing URLs keep counting once full.
+        'max_tracked_urls' => 10000,
         'ignored_path_prefixes' => [
             '/admin',
             '/livewire',
@@ -36,6 +41,9 @@ return [
         ],
     ],
 
+    // Deprecated: read only by the deprecated BuildCanonicalUrlAction, which no
+    // public render uses. Kept so existing published config and direct callers
+    // keep working; removed with that action in the next major release.
     'canonical' => [
         'enabled' => true,
         'scheme' => null,

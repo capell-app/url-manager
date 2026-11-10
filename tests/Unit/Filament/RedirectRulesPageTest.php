@@ -38,18 +38,23 @@ use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
 use Capell\UrlManager\Support\Redirects\UrlManagerRedirectResolver;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 use function Pest\Laravel\assertDatabaseHas;
+
+require_once dirname(__DIR__, 2) . '/Helpers.php';
 
 it('creates and edits redirect rules through the admin action handlers', function (): void {
     $redirectRule = UpsertRedirectRuleAction::run(new RedirectRuleData(
@@ -350,12 +355,54 @@ it('configures the not found opportunities table with conversion and triage acti
         ->toBe(['status'])
         ->and(urlManagerTableActionNames($table->getRecordActions()))
         ->toBe(['convert_to_redirect', 'ignoreOpportunity', 'reopenOpportunity'])
+        ->and(urlManagerTableActionNames($table->getHeaderActions()))
+        ->toBe(['importSeoSuiteBrokenLinks'])
         ->and(urlManagerTableActionNames($table->getToolbarActions()))
         ->toBe(['ignoreOpportunities', 'reopenOpportunities'])
         ->and($table->getDefaultSort($query, 'desc'))
         ->toBe('hit_count')
         ->and($table->getDefaultSortDirection())
         ->toBe('desc');
+});
+
+it('offers the SEO Suite broken-link import only when SEO Suite data exists and only to managers', function (): void {
+    Schema::dropIfExists('broken_links');
+    $headerAction = static function (): Action {
+        $table = NotFoundOpportunitiesPage::table(Table::make(resolve(NotFoundOpportunitiesPage::class)));
+        $action = collect($table->getHeaderActions())->first(
+            static fn (mixed $action): bool => $action instanceof Action && $action->getName() === 'importSeoSuiteBrokenLinks',
+        );
+        assert($action instanceof Action);
+
+        return $action;
+    };
+
+    // A view-only admin is refused; Filament also hides unauthorised actions.
+    Gate::define(
+        UrlManagerPermission::ViewNotFoundOpportunitiesPage->value,
+        static fn (?object $user = null): bool => true,
+    );
+
+    expect($headerAction()->isAuthorized())->toBeFalse();
+
+    Gate::define(
+        UrlManagerPermission::ManageNotFoundOpportunities->value,
+        static fn (?object $user = null): bool => true,
+    );
+
+    // A manager does not see it until SEO Suite has broken-link data.
+    expect($headerAction()->isAuthorized())->toBeTrue()
+        ->and($headerAction()->isVisible())->toBeFalse();
+
+    Schema::create('broken_links', function (Blueprint $table): void {
+        $table->id();
+        $table->unsignedBigInteger('page_id')->nullable();
+        $table->string('target_url');
+        $table->integer('http_status')->nullable();
+        $table->timestamps();
+    });
+
+    expect($headerAction()->isVisible())->toBeTrue();
 });
 
 it('shows the last referrer in the opportunities table with a tooltip and a placeholder for direct visits', function (): void {
@@ -385,12 +432,13 @@ it('uses clear copy for an initially empty not found opportunities table', funct
     throw_unless($query instanceof Builder, RuntimeException::class, 'Expected not found opportunities table to expose an Eloquent query.');
 
     expect($query->count())->toBe(0)
-        ->and($table->getEmptyStateHeading())->toBe('No 404 opportunities found')
+        ->and($table->getEmptyStateHeading())->toBe(__('capell-url-manager::generic.not_found_opportunities_empty'))
         ->and($table->getEmptyStateDescription())
-        ->toBe('No 404 opportunities match the current selection. Try adjusting your search or filters.');
+        ->toBe(__('capell-url-manager::generic.not_found_opportunities_empty_description'));
 });
 
 it('uses the same clear copy when global search excludes an existing opportunity', function (): void {
+    auth()->setUser(urlManagerActor());
     $opportunity = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(
         sourceUrl: '/missing-from-search',
         suggestedTargetUrl: '/current',
@@ -414,9 +462,9 @@ it('uses the same clear copy when global search excludes an existing opportunity
         ->and($noMatchQuery->pluck('id')->all())->not->toContain($opportunity->getKey())
         ->and($noMatchQuery->count())->toBe(0)
         ->and(NotFoundOpportunity::query()->count())->toBe(1)
-        ->and($table->getEmptyStateHeading())->toBe('No 404 opportunities found')
+        ->and($table->getEmptyStateHeading())->toBe(__('capell-url-manager::generic.not_found_opportunities_empty'))
         ->and($table->getEmptyStateDescription())
-        ->toBe('No 404 opportunities match the current selection. Try adjusting your search or filters.');
+        ->toBe(__('capell-url-manager::generic.not_found_opportunities_empty_description'));
 });
 
 it('registers installed package admin pages and frontend redirect resolver behavior', function (): void {

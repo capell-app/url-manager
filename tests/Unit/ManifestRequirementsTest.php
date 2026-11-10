@@ -17,6 +17,7 @@ use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
+use Spatie\LaravelPackageTools\Package;
 
 it('declares URL Manager owned models and protected tables', function (): void {
     $manifest = capell_json_file_array(__DIR__ . '/../../capell.json');
@@ -171,4 +172,29 @@ it('uses authentic installed-app evidence while keeping documentation fixtures s
     sort($marketplacePaths);
     expect($marketplacePaths)->toBe($requiredPaths)
         ->and(array_unique($marketplacePaths))->toHaveCount(count($marketplacePaths));
+});
+
+it('declares and registers every migration file the package ships', function (): void {
+    $shipped = collect(glob(dirname(__DIR__, 2) . '/database/migrations/*.php') ?: [])
+        ->map(static fn (string $path): string => basename($path, '.php'))
+        ->sort()
+        ->values()
+        ->all();
+
+    $manifest = capell_json_file_array(dirname(__DIR__, 2) . '/capell.json');
+    $contributions = data_get($manifest, 'contributes');
+    $declared = [];
+
+    foreach (is_array($contributions) ? $contributions : [] as $contribution) {
+        if (is_array($contribution) && ($contribution['type'] ?? null) === 'migration') {
+            $declared = $contribution['migrationFiles'] ?? [];
+        }
+    }
+
+    $provider = new UrlManagerServiceProvider(app());
+    $package = new Package;
+    $provider->configurePackage($package);
+
+    expect($declared)->toBe($shipped)
+        ->and($package->migrationFileNames)->toBe($shipped);
 });

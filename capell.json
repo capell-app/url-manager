@@ -25,7 +25,9 @@
         "conflicts": []
     },
     "providers": {
-        "metadata": [],
+        "metadata": [
+            "Capell\\UrlManager\\Providers\\MigrationMetadataServiceProvider"
+        ],
         "install": [],
         "runtime": ["Capell\\UrlManager\\Providers\\UrlManagerServiceProvider"],
         "admin": ["Capell\\UrlManager\\Providers\\UrlManagerServiceProvider"],
@@ -85,7 +87,9 @@
                 "2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table",
                 "2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager",
                 "2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table",
-                "2026_10_21_120100_reduce_stored_redirect_hit_referrers"
+                "2026_10_21_120100_reduce_stored_redirect_hit_referrers",
+                "2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table",
+                "2026_11_04_120000_bound_url_manager_not_found_opportunities"
             ]
         }
     ],
@@ -224,6 +228,22 @@
     "marketplace": {
         "summary": "Stop losing traffic to broken links: manage redirects, auto-preserve moved page URLs, and turn repeated 404s into recovered SEO.",
         "description": "URL Manager keeps your site's link equity intact when pages move or get renamed. It auto-creates redirects when a page URL changes, resolves exact, prefix, and regex rules on the live request, and tracks hit counts so you can see which redirects matter. Repeated 404s and SEO Suite broken-link findings surface as one-click redirect opportunities, with CSV import/export for bulk migrations. Built for editors and SEO teams who need redirect hygiene without touching server config.",
+        "problem": "When we move a page, old links can send our visitors to a missing address.",
+        "outcome": "Our site has managed responses for moved and removed URLs.",
+        "faq": [
+            {
+                "question": "What happens when a page URL changes?",
+                "answer": "URL Manager can preserve changed URLs with redirect rules."
+            },
+            {
+                "question": "Can we review paths visitors could not find?",
+                "answer": "Admins can review not-found paths and convert observed misses into managed rules."
+            },
+            {
+                "question": "How are removed URLs handled?",
+                "answer": "Administrators can manage gone rules that serve gone responses."
+            }
+        ],
         "screenshots": [
             {
                 "path": "docs/screenshots/installed-rule-created.png",

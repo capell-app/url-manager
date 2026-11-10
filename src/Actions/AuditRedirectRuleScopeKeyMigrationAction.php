@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Actions;
 
+use Capell\Core\Support\TableName;
 use Capell\UrlManager\Data\RedirectScopeKeyConflictData;
 use Capell\UrlManager\Data\RedirectScopeKeyMigrationAuditData;
 use Illuminate\Database\Query\Builder;
@@ -23,7 +24,7 @@ final class AuditRedirectRuleScopeKeyMigrationAction
 
     public function handle(): RedirectScopeKeyMigrationAuditData
     {
-        $groups = DB::table(self::TABLE)
+        $groups = DB::table(TableName::resolve(self::TABLE))
             ->selectRaw('COALESCE(site_id, 0) AS site_scope_key')
             ->selectRaw('COALESCE(language_id, 0) AS language_scope_key')
             ->addSelect(['source_hash', 'match_type'])
@@ -76,7 +77,7 @@ final class AuditRedirectRuleScopeKeyMigrationAction
         string $sourceHash,
         string $matchType,
     ): array {
-        $redirectRuleIds = DB::table(self::TABLE)
+        $redirectRuleIds = DB::table(TableName::resolve(self::TABLE))
             ->when(
                 $siteScopeKey === 0,
                 static fn (Builder $query): Builder => $query->whereNull('site_id'),

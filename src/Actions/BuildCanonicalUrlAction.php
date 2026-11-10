@@ -8,6 +8,16 @@ use InvalidArgumentException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
+/**
+ * Normalises a URL with the `capell-url-manager.canonical` policy.
+ *
+ * @deprecated since the 1.x line; it is removed in the next major release. No
+ *             public render reads it: the canonical link a page emits comes from
+ *             the frontend head (and SEO Suite when it is installed), so this action
+ *             only normalises URLs for callers that invoke it directly. Callers
+ *             should normalise with their own policy or read the page's canonical
+ *             URL from its page URL record instead.
+ */
 final class BuildCanonicalUrlAction
 {
     use AsFake;

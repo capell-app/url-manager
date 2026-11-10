@@ -12,6 +12,7 @@ use Capell\UrlManager\Support\Redirects\RedirectTargetHostGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use InvalidArgumentException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -35,7 +36,13 @@ final class ResolveRedirectRuleAction
         ?string $ipAddress = null,
         ?int $statusCode = null,
     ): ?RedirectResolutionData {
-        $sourceUrl = NormalizeManagedUrlAction::run($requestUrl);
+        // A request URI with no usable path (for example "//host") cannot match
+        // a managed rule; treat it as unmatched instead of failing the request.
+        try {
+            $sourceUrl = NormalizeManagedUrlAction::run($requestUrl);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
         $redirectRule = $this->findExactRule($sourceUrl, $siteId, $languageId, $statusCode)
             ?? $this->findPrefixRule($sourceUrl, $siteId, $languageId, $statusCode)
             ?? $this->findRegexRule($sourceUrl, $siteId, $languageId, $statusCode);
@@ -197,7 +204,7 @@ final class ResolveRedirectRuleAction
     private function targetUrl(RedirectRule $redirectRule, string $sourceUrl): string
     {
         if ($redirectRule->match_type === RedirectMatchType::Prefix) {
-            return $redirectRule->target_url . mb_substr($sourceUrl, mb_strlen($redirectRule->source_url));
+            return $this->joinPrefixTarget($redirectRule->target_url, mb_substr($sourceUrl, mb_strlen($redirectRule->source_url)));
         }
 
         if ($redirectRule->match_type === RedirectMatchType::Regex) {
@@ -207,6 +214,23 @@ final class ResolveRedirectRuleAction
         }
 
         return $redirectRule->target_url;
+    }
+
+    /**
+     * Join a prefix rule's target with the unmatched remainder of the request
+     * path using exactly one separating slash, so a target of "/" and a
+     * remainder of "//evil.example" cannot form the scheme-relative
+     * "///evil.example".
+     */
+    private function joinPrefixTarget(string $targetUrl, string $remainder): string
+    {
+        $remainder = ltrim($remainder, '/');
+
+        if ($remainder === '') {
+            return $targetUrl;
+        }
+
+        return rtrim($targetUrl, '/') . '/' . $remainder;
     }
 
     /**

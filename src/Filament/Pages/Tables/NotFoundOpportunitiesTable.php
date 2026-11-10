@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Filament\Pages\Tables;
 
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\UrlManager\Actions\ConvertNotFoundOpportunityToRedirectAction;
+use Capell\UrlManager\Actions\ImportSeoSuiteBrokenLinksAction;
 use Capell\UrlManager\Actions\SetNotFoundOpportunityStatusAction;
 use Capell\UrlManager\Data\ConvertNotFoundOpportunityData;
+use Capell\UrlManager\Data\SeoSuiteBrokenLinkImportResultData;
 use Capell\UrlManager\Enums\NotFoundOpportunityStatus;
 use Capell\UrlManager\Enums\UrlManagerPermission;
 use Capell\UrlManager\Models\NotFoundOpportunity;
@@ -14,6 +17,7 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -26,7 +30,9 @@ final class NotFoundOpportunitiesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->query(fn (): Builder => NotFoundOpportunity::query())
+            // Site-scoped editors see only their sites' opportunities; install-wide
+            // (site-less) opportunities are for editors with access to every site.
+            ->query(fn (): Builder => SiteAccess::current()->scope(NotFoundOpportunity::query()))
             ->emptyStateHeading(__('capell-url-manager::generic.not_found_opportunities_empty'))
             ->emptyStateDescription(__('capell-url-manager::generic.not_found_opportunities_empty_description'))
             ->columns([
@@ -67,6 +73,9 @@ final class NotFoundOpportunitiesTable
                     ->label(__('capell-url-manager::table.status'))
                     ->options(NotFoundOpportunityStatus::class),
             ])
+            ->headerActions([
+                self::importBrokenLinksAction(),
+            ])
             ->recordActions([
                 self::convertAction(),
                 self::statusAction('ignoreOpportunity', __('capell-url-manager::action.ignore_opportunity'), NotFoundOpportunityStatus::Ignored),
@@ -77,6 +86,40 @@ final class NotFoundOpportunitiesTable
                 self::bulkStatusAction('reopenOpportunities', __('capell-url-manager::action.reopen_opportunities'), NotFoundOpportunityStatus::Open),
             ])
             ->defaultSort('hit_count', 'desc');
+    }
+
+    private static function importBrokenLinksAction(): Action
+    {
+        return Action::make('importSeoSuiteBrokenLinks')
+            ->label(__('capell-url-manager::action.import_broken_links'))
+            ->icon('heroicon-o-arrow-down-tray')
+            ->authorize(fn (): bool => self::canManageNotFoundOpportunities())
+            ->visible(fn (): bool => ImportSeoSuiteBrokenLinksAction::isAvailable())
+            ->requiresConfirmation()
+            ->modalDescription(__('capell-url-manager::action.import_broken_links_description'))
+            ->action(function (): void {
+                $result = ImportSeoSuiteBrokenLinksAction::run(SiteAccess::current());
+
+                Notification::make()
+                    ->status($result->capacityReached ? 'warning' : 'success')
+                    ->title((string) __('capell-url-manager::action.import_broken_links_result', [
+                        'created' => $result->created,
+                        'tracked' => $result->alreadyTracked,
+                    ]))
+                    ->body(self::importResultBody($result))
+                    ->send();
+            });
+    }
+
+    private static function importResultBody(SeoSuiteBrokenLinkImportResultData $result): ?string
+    {
+        $lines = array_filter([
+            $result->skippedInvalid > 0 ? (string) __('capell-url-manager::action.import_broken_links_skipped_invalid', ['count' => $result->skippedInvalid]) : null,
+            $result->skippedOtherSite > 0 ? (string) __('capell-url-manager::action.import_broken_links_skipped_other_site', ['count' => $result->skippedOtherSite]) : null,
+            $result->capacityReached ? (string) __('capell-url-manager::action.import_broken_links_capacity_reached') : null,
+        ]);
+
+        return $lines === [] ? null : implode(' ', $lines);
     }
 
     private static function convertAction(): Action
@@ -110,7 +153,7 @@ final class NotFoundOpportunitiesTable
                     targetUrl: is_string($data['target_url'] ?? null) ? $data['target_url'] : null,
                     statusCode: is_numeric($data['status_code'] ?? null) ? (int) $data['status_code'] : 301,
                     notes: is_string($data['notes'] ?? null) ? $data['notes'] : null,
-                ));
+                ), SiteAccess::current());
             });
     }
 

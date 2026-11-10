@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Models;
 
+use Capell\Core\Concerns\HasCapellTable;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
 use Capell\UrlManager\Enums\NotFoundOpportunityStatus;
@@ -16,7 +17,9 @@ use Override;
 
 /**
  * @property int|null $site_id
+ * @property int $site_scope_key
  * @property int|null $language_id
+ * @property int $language_scope_key
  * @property string $source_url
  * @property int $hit_count
  * @property CarbonInterface|null $first_seen_at
@@ -29,6 +32,8 @@ use Override;
  */
 class NotFoundOpportunity extends Model
 {
+    use HasCapellTable;
+
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
 
@@ -37,7 +42,9 @@ class NotFoundOpportunity extends Model
     /** @var list<string> */
     protected $fillable = [
         'site_id',
+        'site_scope_key',
         'language_id',
+        'language_scope_key',
         'source_url',
         'source_hash',
         'hit_count',
@@ -72,6 +79,17 @@ class NotFoundOpportunity extends Model
     public function redirectRule(): BelongsTo
     {
         return $this->belongsTo(RedirectRule::class, 'redirect_rule_id');
+    }
+
+    #[Override]
+    protected static function booted(): void
+    {
+        // NULL never collides in a unique index, so uniqueness of a URL per
+        // site and language is enforced on these non-null keys (0 = none).
+        static::saving(static function (self $opportunity): void {
+            $opportunity->site_scope_key = $opportunity->site_id ?? 0;
+            $opportunity->language_scope_key = $opportunity->language_id ?? 0;
+        });
     }
 
     #[Override]

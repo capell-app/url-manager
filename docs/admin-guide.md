@@ -21,7 +21,7 @@ Open **Advanced** to choose an exact status code (301, 302, 307, 308 or 410), pr
 
 ### How to fix a link that moved
 
-1. Find the old address under **404 opportunities** or create a redirect directly.
+1. Find the old address under **Broken links** or create a redirect directly.
 2. Use **Convert to redirect** to point it at the correct page.
 3. Test the old link to confirm it now lands in the right place.
 
@@ -58,7 +58,7 @@ The final row intentionally has no target because HTTP 410 marks the old campaig
 
 | Need                             | Enable                                  |
 | -------------------------------- | --------------------------------------- |
-| Recover visitors from dead links | **404 opportunities** to redirect       |
+| Recover visitors from dead links | **Broken links** to redirect            |
 | Migrate many URLs at once        | **Import redirects** from a spreadsheet |
 
 ### Don't enable yet
@@ -69,7 +69,7 @@ The final row intentionally has no target because HTTP 410 marks the old campaig
 
 | Role       | First useful screen                                |
 | ---------- | -------------------------------------------------- |
-| Editor     | **Add redirect** and **404 opportunities**         |
+| Editor     | **Add redirect** and **Broken links**              |
 | Site owner | The **Redirects** list: keep it tidy and loop-free |
 
 ## Troubleshooting for editors
@@ -79,4 +79,4 @@ The final row intentionally has no target because HTTP 410 marks the old campaig
 | A redirect isn't working           | It isn't active                                        | Open it and **Activate redirect**                            |
 | The page keeps reloading or errors | A redirect loop (two redirects point at each other)    | Remove one side of the loop so the chain ends at a real page |
 | A bulk import didn't apply         | The file format was wrong, or preview wasn't confirmed | Fix the CSV, review it again, then **Apply reviewed import** |
-| Visitors still hit a 404           | The old URL has no redirect yet                        | Find it in **404 opportunities** and add a redirect          |
+| Visitors still hit a 404           | The old URL has no redirect yet                        | Find it in **Broken links** and add a redirect               |

@@ -22,6 +22,8 @@ resolve(\Capell\UrlManager\Actions\AuditRedirectRuleScopeKeyMigrationAction::cla
 
 <!-- example: action buildCanonicalUrl -->
 
+Deprecated: this action is removed in the next major release and no public render uses it. See the package README's Upgrading section for the replacement.
+
 ```php
 <?php
 declare(strict_types=1);

@@ -269,7 +269,7 @@ it('exposes the cleanup as a command for the repeat run after a rolling deploy',
         $exit = Artisan::call('url-manager:reduce-referrers');
 
         expect($exit)->toBe(0)
-            ->and(Artisan::output())->toContain('Reduced 1 redirect hit and 0 404 opportunity referrer(s).')
+            ->and(Artisan::output())->toContain(__('capell-url-manager::action.reduce_referrers_result', ['hits' => 1, 'opportunities' => 0]))
             ->and(DB::table('url_manager_redirect_hits')->value('referer_url'))->toBe('https://late.example/old');
     });
 });

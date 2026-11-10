@@ -1,0 +1,33 @@
+{
+    "create_url_manager_not_found_opportunities_table": {
+        "names": [
+            "2026_05_31_000003_create_url_manager_not_found_opportunities_table"
+        ],
+        "sha256": [
+            "12c031e27852a032531c7da1322bebadb8f44113e3a3ec4dd6b30f43ee55898a",
+            "899f2dab9901a31d2b6c30f3adf806bb6dd591990dab6b0e8c1f145d1fb31b15",
+            "e8e5a189c90554888185754d5538dd29103189907cdbc549406070adf44898c3"
+        ]
+    },
+    "create_url_manager_redirect_hits_table": {
+        "names": [
+            "2026_05_31_000002_create_url_manager_redirect_hits_table"
+        ],
+        "sha256": [
+            "0d5a8e6446256d52b5ad2a6361444b0282025431cdf495c452ae9aa8afd58410",
+            "149004e01ca863df5a54a17114c618978071956808f7735a575ef0e555661812",
+            "5353d27220e9b89d66c814b88540dd152a288d943ce814710bbc0a295aae7f25"
+        ]
+    },
+    "create_url_manager_redirect_rules_table": {
+        "names": [
+            "2026_05_31_000001_create_url_manager_redirect_rules_table"
+        ],
+        "sha256": [
+            "13348162b0311b4c2b3d67224552b2955bcd90315a73d8e15cb8ec817e228808",
+            "99e7d47388f0df04e10fa164f2c6cf485689b7472ac2a33cfe60de3562f828dc",
+            "cac0102c59b9126cc74410f928fe863fa578a90033e056ee290a0fcb02b1c80a",
+            "fc8a58264cf0493c69090cfc0f27d41c2dc770ce030b25ed0965846e8d2c574a"
+        ]
+    }
+}

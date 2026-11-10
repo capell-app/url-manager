@@ -6,6 +6,7 @@ namespace Capell\UrlManager\Health;
 
 use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
+use Capell\Core\Support\TableName;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -162,7 +163,7 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
         $missingTables = [];
 
         foreach (self::REQUIRED_TABLES as $tableName) {
-            if (! Schema::hasTable($tableName)) {
+            if (! Schema::hasTable(TableName::resolve($tableName))) {
                 $missingTables[] = $tableName;
             }
         }
@@ -248,6 +249,7 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
         $manifestPath = dirname(__DIR__, 2) . '/capell.json';
 
         try {
+            // capell-security-scan: local-stream reads this package's own manifest file
             $contents = file_get_contents($manifestPath);
 
             if ($contents === false) {

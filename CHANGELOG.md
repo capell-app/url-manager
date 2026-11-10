@@ -4,9 +4,16 @@ All notable changes to `capell-app/url-manager` will be documented in this file.
 
 ## Unreleased
 
+- Bound 404 capture in the database: a capacity counter row claimed in the same transaction as each insert, and a unique index on non-null site/language scope keys, replace the cache lock. A database failure records nothing and keeps the visitor's 404.
+- The SEO Suite broken-link import resolves each absolute link by its full origin and mounted path, so sites that share a host are told apart. A permanently deleted language moves its 404 opportunities onto the no-language scope and merges duplicates, and a full capacity counter is re-counted under its lock before a new URL is refused.
+- The SEO Suite broken-link import records absolute links against the site that serves their domain, skips links to sites the actor does not manage, treats a site root as `/`, and skips and counts unreadable addresses instead of stopping.
 - Lead redirect creation with permanent move, temporary move and gone outcomes, with advanced controls disclosed separately.
 - Group CSV tools and require one upload, review, resolve and explicit apply journey using the existing typed import plan and digest.
 - Retain site/language scope when editing, simplify the default table, and expose cache-refresh retry after a committed import.
+
+### Upgrading: `BuildCanonicalUrlAction` is deprecated
+
+`BuildCanonicalUrlAction` (manifest action `buildCanonicalUrl`) and the `capell-url-manager.canonical` config are deprecated and will be removed in the next major release. No public render reads them: a page's canonical link comes from the frontend head, and from SEO Suite when it is installed. They keep working until then. If you call the action directly, normalise URLs with your own policy, or read the page's canonical URL from its page URL record, before upgrading to the next major release.
 
 ### 2026-06-04
 

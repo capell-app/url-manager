@@ -19,7 +19,7 @@
     },
     "whyItMatters": {
         "developers": {
-            "text": "Redirect resolution, changed-URL handling, and opportunity conversion live in focused Actions with direct behavior tests.",
+            "text": "Redirect resolution, changed-URL handling, and opportunity conversion live in focused Actions with direct behaviour tests.",
             "evidence": [
                 "src/Actions/ResolveRedirectRuleAction.php",
                 "src/Actions/RecordChangedUrlRedirectAction.php",

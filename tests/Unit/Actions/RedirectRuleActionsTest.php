@@ -367,7 +367,7 @@ it('prunes stale not-found opportunities', function (): void {
         ->and(NotFoundOpportunity::query()->find($recent->getKey()))->not->toBeNull();
 });
 
-it('builds canonical urls from configurable URL Manager policy', function (): void {
+it('keeps the deprecated canonical URL action working with its configurable policy', function (): void {
     config([
         'capell-url-manager.canonical.scheme' => 'https',
         'capell-url-manager.canonical.host' => 'www.example.test',
