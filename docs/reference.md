@@ -1,4 +1,4 @@
-# URL Manager reference
+# Redirects reference
 
 <!-- prettier-ignore-start -->
 
@@ -6,10 +6,10 @@ Developer reference for `capell-app/url-manager`. Start with the [README](../REA
 
 ## Package Details
 
-URL Manager is an **Available**, **Schema-owning** Capell package in the **Capell Search & SEO** product group. It ships as `capell-app/url-manager` and extends these surfaces: admin, frontend.
+Redirects is an **Available** Capell package in the **Capell Search & SEO** product group. It ships as `capell-app/url-manager` and extends these surfaces: admin, frontend.
 
 - Status: Available
-- Tier: premium
+- Tier: paid
 - Bundle: search-seo
 - Composer package: `capell-app/url-manager`
 - Namespace: `Capell\UrlManager`
@@ -38,6 +38,7 @@ URL Manager is an **Available**, **Schema-owning** Capell package in the **Capel
 - `packages/url-manager/database/migrations/2026_10_21_120100_reduce_stored_redirect_hit_referrers.php`
 - `packages/url-manager/database/migrations/2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table.php`
 - `packages/url-manager/database/migrations/2026_11_04_120000_bound_url_manager_not_found_opportunities.php`
+- `packages/url-manager/database/migrations/2026_11_14_120000_add_source_hash_lookup_index_to_url_manager_redirect_rules_table.php`
 
 ### Models
 
@@ -56,6 +57,7 @@ URL Manager is an **Available**, **Schema-owning** Capell package in the **Capel
 ### Listeners
 
 - `RecordRedirectForChangedPageUrl`
+- `RecordRedirectForDeletedPage`
 
 ### Actions
 
@@ -70,6 +72,7 @@ URL Manager is an **Available**, **Schema-owning** Capell package in the **Capel
 - `BuildRedirectRulesCsvAction`
 - `BuildRedirectRulesCsvTemplateAction`
 - `ConvertNotFoundOpportunityToRedirectAction`
+- `CountRedirectRegexRulesBeyondLimitAction`
 - `DeleteRedirectRuleAction`
 - `ExportRedirectRulesAction`
 - `ImportRedirectRulesAction`
@@ -88,9 +91,11 @@ URL Manager is an **Available**, **Schema-owning** Capell package in the **Capel
 - `PruneRedirectHitsAction`
 - `ReconcileNotFoundOpportunityLanguagesAction`
 - `RecordChangedUrlRedirectAction`
+- `RecordDeletedPageRedirectAction`
 - `RecordNotFoundOpportunityAction`
 - `RecordRedirectHitAction`
 - `ReduceStoredReferrersAction`
+- `ResolveNearestPublishedAncestorUrlAction`
 - `ResolveRedirectRuleAction`
 - `ResolveRedirectRulesCsvContentsAction`
 - `RetryRedirectImportCacheInvalidationAction`
@@ -140,8 +145,10 @@ URL Manager is an **Available**, **Schema-owning** Capell package in the **Capel
 - `pruneNotFoundOpportunities: Capell\UrlManager\Actions\PruneNotFoundOpportunitiesAction`
 - `pruneRedirectHits: Capell\UrlManager\Actions\PruneRedirectHitsAction`
 - `recordChangedUrlRedirect: Capell\UrlManager\Actions\RecordChangedUrlRedirectAction`
+- `recordDeletedPageRedirect: Capell\UrlManager\Actions\RecordDeletedPageRedirectAction`
 - `recordNotFoundOpportunity: Capell\UrlManager\Actions\RecordNotFoundOpportunityAction`
 - `recordRedirectHit: Capell\UrlManager\Actions\RecordRedirectHitAction`
+- `resolveNearestPublishedAncestorUrl: Capell\UrlManager\Actions\ResolveNearestPublishedAncestorUrlAction`
 - `resolveRedirectRule: Capell\UrlManager\Actions\ResolveRedirectRuleAction`
 - `retryRedirectImportCacheInvalidation: Capell\UrlManager\Actions\RetryRedirectImportCacheInvalidationAction`
 - `setNotFoundOpportunityStatus: Capell\UrlManager\Actions\SetNotFoundOpportunityStatusAction`
@@ -175,17 +182,13 @@ URL Manager is an **Available**, **Schema-owning** Capell package in the **Capel
 
 - `packages/url-manager/resources/views/public/gone.blade.php`
 
-### Cache tags
-
-- `url-manager`
-
 
 ## Data Model
 
 - Required tables: `url_manager_redirect_rules`, `url_manager_redirect_hits`, `url_manager_not_found_opportunities`.
 - Models: `NotFoundOpportunity`, `RedirectHit`, `RedirectRule`.
 - Core record references in migrations: `sites via site_id`, `languages via language_id`.
-- Migration files: `2026_05_31_000001_create_url_manager_redirect_rules_table.php`, `2026_05_31_000002_create_url_manager_redirect_hits_table.php`, `2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`, `2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`, `2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`, `2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager.php`, `2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table.php`, `2026_10_21_120100_reduce_stored_redirect_hit_referrers.php`, `2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table.php`, `2026_11_04_120000_bound_url_manager_not_found_opportunities.php`.
+- Migration files: `2026_05_31_000001_create_url_manager_redirect_rules_table.php`, `2026_05_31_000002_create_url_manager_redirect_hits_table.php`, `2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`, `2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`, `2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`, `2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager.php`, `2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table.php`, `2026_10_21_120100_reduce_stored_redirect_hit_referrers.php`, `2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table.php`, `2026_11_04_120000_bound_url_manager_not_found_opportunities.php`, `2026_11_14_120000_add_source_hash_lookup_index_to_url_manager_redirect_rules_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; retention is scheduled through `url-manager:prune-hits` (daily; registered by the package provider).
 

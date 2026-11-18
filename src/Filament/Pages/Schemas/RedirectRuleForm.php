@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Filament\Pages\Schemas;
 
 use BackedEnum;
+use Capell\Core\Models\Language;
+use Capell\Core\Models\Site;
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\UrlManager\Actions\PrepareRedirectRuleDataAction;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
@@ -31,6 +34,7 @@ final class RedirectRuleForm
             ->schema([
                 TextInput::make('source_url')
                     ->label(__('capell-url-manager::table.source_url'))
+                    ->helperText(__('capell-url-manager::generic.source_url_help'))
                     ->required()
                     ->maxLength(2048)
                     ->rules([
@@ -75,6 +79,7 @@ final class RedirectRuleForm
                     ->columnSpanFull(),
                 TextInput::make('target_url')
                     ->label(__('capell-url-manager::table.target_url'))
+                    ->helperText(__('capell-url-manager::generic.target_url_help'))
                     ->required(fn (Get $get): bool => self::nullableInt($get('status_code')) !== 410)
                     ->visible(fn (Get $get): bool => self::nullableInt($get('status_code')) !== 410)
                     ->maxLength(2048)
@@ -88,6 +93,22 @@ final class RedirectRuleForm
                         },
                     ])
                     ->columnSpanFull(),
+                Select::make('site_id')
+                    ->label(__('capell-url-manager::generic.site_scope'))
+                    ->options(fn (): array => SiteAccess::current()->query(Site::class)->orderBy('name')->pluck('name', 'id')->all())
+                    ->placeholder(fn (): string => (string) __('capell-url-manager::generic.all_sites'))
+                    ->helperText(fn (string $operation): string => $operation === 'create' ? (string) __('capell-url-manager::generic.site_scope_help') : (string) __('capell-url-manager::generic.scope_fixed_help'))
+                    ->required(fn (): bool => ! SiteAccess::current()->isGlobal())
+                    ->disabled(fn (string $operation): bool => $operation !== 'create')
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                    ->default(fn (): ?int => ($ids = SiteAccess::current()->allowedSiteIds()) !== null && count($ids) === 1 ? $ids[0] : null),
+                Select::make('language_id')
+                    ->label(__('capell-url-manager::generic.language_scope'))
+                    ->options(fn (): array => Language::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->placeholder(fn (): string => (string) __('capell-url-manager::generic.all_languages'))
+                    ->helperText(fn (string $operation): string => $operation === 'create' ? (string) __('capell-url-manager::generic.language_scope_help') : (string) __('capell-url-manager::generic.scope_fixed_help'))
+                    ->disabled(fn (string $operation): bool => $operation !== 'create')
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create'),
                 Section::make(__('capell-url-manager::generic.advanced'))
                     ->collapsed()
                     ->columns(['default' => 1, 'lg' => 2])
@@ -104,11 +125,13 @@ final class RedirectRuleForm
                             ->required(),
                         Select::make('match_type')
                             ->label(__('capell-url-manager::table.match_type'))
+                            ->helperText(__('capell-url-manager::generic.match_type_help'))
                             ->options(RedirectMatchType::class)
                             ->default(RedirectMatchType::Exact->value)
                             ->required(),
                         Select::make('status')
                             ->label(__('capell-url-manager::table.status'))
+                            ->helperText(__('capell-url-manager::generic.status_help'))
                             ->options(RedirectRuleStatus::class)
                             ->default(RedirectRuleStatus::Active->value)
                             ->required(),
@@ -121,9 +144,11 @@ final class RedirectRuleForm
                             ->helperText(__('capell-url-manager::generic.priority_help')),
                         Toggle::make('preserve_query')
                             ->label(__('capell-url-manager::table.preserve_query'))
+                            ->helperText(__('capell-url-manager::generic.preserve_query_help'))
                             ->default(true),
                         Textarea::make('notes')
                             ->label(__('capell-url-manager::table.notes'))
+                            ->helperText(__('capell-url-manager::generic.notes_help'))
                             ->rows(3)
                             ->columnSpanFull(),
                     ]),

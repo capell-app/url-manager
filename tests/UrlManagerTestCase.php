@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Orchestra\Testbench\TestCase;
 use Override;
@@ -36,6 +37,7 @@ class UrlManagerTestCase extends TestCase
     {
         $traits = parent::setUpTraits();
         Lang::addNamespace('capell-url-manager', __DIR__ . '/../resources/lang');
+        View::addNamespace('capell-url-manager', __DIR__ . '/../resources/views');
         config(['capell-url-manager' => require __DIR__ . '/../config/capell-url-manager.php']);
         $this->seedUrlManagerFixtureRelations();
 
@@ -109,7 +111,7 @@ class UrlManagerTestCase extends TestCase
         $databasePath = sys_get_temp_dir() . '/capell-url-manager-tests-' . bin2hex(random_bytes(16)) . '.sqlite';
 
         if (file_put_contents($databasePath, '', LOCK_EX) === false) {
-            throw new RuntimeException('Unable to create the URL Manager test database.');
+            throw new RuntimeException('Unable to create the Redirects test database.');
         }
 
         self::$databasePath = $databasePath;
@@ -117,7 +119,7 @@ class UrlManagerTestCase extends TestCase
         $creatorPid = getmypid();
 
         if ($creatorPid === false) {
-            throw new RuntimeException('Unable to identify the URL Manager database owner.');
+            throw new RuntimeException('Unable to identify the Redirects database owner.');
         }
 
         register_shutdown_function(static function () use ($databasePath, $creatorPid): void {
@@ -163,7 +165,7 @@ class UrlManagerTestCase extends TestCase
         if (Schema::hasTable('blueprints')) {
             DB::table('blueprints')->insertOrIgnore([
                 'id' => 1,
-                'name' => 'URL Manager Test Blueprint',
+                'name' => 'Redirects Test Blueprint',
                 'key' => 'url-manager-test-blueprint',
                 'type' => 'site',
                 'default' => true,
@@ -176,7 +178,7 @@ class UrlManagerTestCase extends TestCase
         if (Schema::hasTable('themes')) {
             DB::table('themes')->insertOrIgnore([
                 'id' => 1,
-                'name' => 'URL Manager Test Theme',
+                'name' => 'Redirects Test Theme',
                 'key' => 'url-manager-test-theme',
                 'blueprint_id' => 1,
                 'created_at' => now(),
@@ -188,7 +190,7 @@ class UrlManagerTestCase extends TestCase
             foreach ([1 => 1, 10 => 20] as $siteId => $languageId) {
                 $site = [
                     'id' => $siteId,
-                    'name' => 'URL Manager Test Site ' . $siteId,
+                    'name' => 'Redirects Test Site ' . $siteId,
                     'language_id' => $languageId,
                     'created_at' => now(),
                     'updated_at' => now(),

@@ -14,6 +14,6 @@ final class NotFoundOpportunityCapacityReachedException extends RuntimeException
 {
     public static function forLimit(int $limit): self
     {
-        return new self(sprintf('URL Manager already tracks %d missed URLs; new URLs are not recorded until older ones are pruned.', $limit));
+        return new self(sprintf('Redirects already tracks %d missed URLs; new URLs are not recorded until older ones are pruned.', $limit));
     }
 }

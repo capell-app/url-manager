@@ -4,11 +4,11 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "HEAD",
-                "commit": "f018c27c34fd344bfeafb1956207e945b92f3f9c",
+                "ref": "origin/main",
+                "commit": "00d1eb1fc3c219a3da873730490d48a03f46526f",
                 "providers": {
-                    "Providers/MigrationMetadataServiceProvider.php": "5fb229b563cd81eb69e8096c8c32468a2b065f8a8a6b38fd818775d1eba4cd9b",
-                    "Providers/UrlManagerServiceProvider.php": "5d6fdb496c73408d3746266185d78fc61c583af435d7f15016a25528241ddce9"
+                    "Providers/MigrationMetadataServiceProvider.php": "cea63d7efde11aba26a3cc1f5f2dc4e1cf9c28caa83f412e36e84618e4fee5ba",
+                    "Providers/UrlManagerServiceProvider.php": "56750c735aa1caef631b0aae5b65b89138491e7806fa4e9bb6546a735b93adb0"
                 },
                 "configure": null
             },
@@ -40,6 +40,19 @@
                         }
                     ]
                 ],
+                "bindings": {
+                    "Capell\\UrlManager\\Support\\DeletedPageRedirectChoice": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\UrlManager\\Support\\DeletedPageRedirectChoice",
+                                "concrete": "Capell\\UrlManager\\Support\\DeletedPageRedirectChoice"
+                            }
+                        ],
+                        "shared": true
+                    }
+                },
                 "commands": {
                     "url-manager:prune-hits": "Capell\\UrlManager\\Console\\Commands\\PruneRedirectHitsCommand",
                     "url-manager:reduce-referrers": "Capell\\UrlManager\\Console\\Commands\\ReduceStoredReferrersCommand"
@@ -149,6 +162,12 @@
                     ]
                 },
                 "listeners": {
+                    "Capell\\Core\\Events\\PageDeleted": [
+                        [
+                            "Capell\\UrlManager\\Listeners\\RecordRedirectForDeletedPage",
+                            "handle"
+                        ]
+                    ],
                     "Capell\\Core\\Events\\PageUrlChanged": [
                         [
                             "Capell\\UrlManager\\Listeners\\RecordRedirectForChangedPageUrl",
@@ -178,6 +197,22 @@
                     ]
                 },
                 "listeners-positions": {
+                    "Capell\\Core\\Events\\PageDeleted": [
+                        {
+                            "after": [
+                                "Capell\\LayoutBuilder\\Listeners\\MaintainPublicWidgetSnapshotsListener",
+                                "handleDeleted"
+                            ],
+                            "before": [
+                                "Capell\\Frontend\\Listeners\\PurgeCdnCacheOnPageChangeListener",
+                                "handleDeleted"
+                            ],
+                            "entry": [
+                                "Capell\\UrlManager\\Listeners\\RecordRedirectForDeletedPage",
+                                "handle"
+                            ]
+                        }
+                    ],
                     "Capell\\Core\\Events\\PageUrlChanged": [
                         {
                             "after": null,
@@ -311,6 +346,14 @@
                         "context"
                     ],
                     [
+                        "admin-action-extender",
+                        "navigation-replacement:Capell\\Admin\\Filament\\Resources\\Redirects\\RedirectResource",
+                        "Capell\\UrlManager\\Filament\\Pages\\RedirectRulesPage",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
                         "frontend-route-middleware",
                         "frontend-middleware:Capell\\UrlManager\\Http\\Middleware\\RecordNotFoundOpportunityMiddleware",
                         "Capell\\UrlManager\\Http\\Middleware\\RecordNotFoundOpportunityMiddleware",
@@ -328,6 +371,13 @@
                     ]
                 ],
                 "receipts": {
+                    "admin-action-extender": [
+                        [
+                            "admin-action-extender",
+                            "navigation-replacement:Capell\\Admin\\Filament\\Resources\\Redirects\\RedirectResource",
+                            "Capell\\UrlManager\\Filament\\Pages\\RedirectRulesPage"
+                        ]
+                    ],
                     "admin-page": [
                         [
                             "admin-page",
@@ -402,6 +452,9 @@
                         }
                     },
                     "Capell\\Admin\\Support\\CapellAdminManager": {
+                        "navigationReplacements": {
+                            "Capell\\Admin\\Filament\\Resources\\Redirects\\RedirectResource": "Capell\\UrlManager\\Filament\\Pages\\RedirectRulesPage"
+                        },
                         "suppressedExtensionPageNavigation": {
                             "Capell\\UrlManager\\Filament\\Pages\\NotFoundOpportunitiesPage": true,
                             "Capell\\UrlManager\\Filament\\Pages\\RedirectRulesPage": true
@@ -578,7 +631,97 @@
                     "capell-url-manager": ["<package>/resources/views"]
                 }
             },
-            "removableUninstalledSurfaces": []
+            "removableUninstalledSurfaces": [],
+            "installationReceiptEmissions": [
+                [
+                    "model",
+                    "model:Capell\\UrlManager\\Models\\RedirectRule",
+                    "Capell\\UrlManager\\Models\\RedirectRule",
+                    "Capell\\Core\\Support\\CapellCoreManager",
+                    "runtime",
+                    "context"
+                ],
+                [
+                    "model",
+                    "model:Capell\\UrlManager\\Models\\RedirectHit",
+                    "Capell\\UrlManager\\Models\\RedirectHit",
+                    "Capell\\Core\\Support\\CapellCoreManager",
+                    "runtime",
+                    "context"
+                ],
+                [
+                    "model",
+                    "model:Capell\\UrlManager\\Models\\NotFoundOpportunity",
+                    "Capell\\UrlManager\\Models\\NotFoundOpportunity",
+                    "Capell\\Core\\Support\\CapellCoreManager",
+                    "runtime",
+                    "context"
+                ],
+                [
+                    "model",
+                    "model:Capell\\UrlManager\\Models\\RedirectRule",
+                    "Capell\\UrlManager\\Models\\RedirectRule",
+                    "Capell\\Core\\Support\\CapellCoreManager",
+                    "runtime",
+                    "context"
+                ],
+                [
+                    "model",
+                    "model:Capell\\UrlManager\\Models\\RedirectHit",
+                    "Capell\\UrlManager\\Models\\RedirectHit",
+                    "Capell\\Core\\Support\\CapellCoreManager",
+                    "runtime",
+                    "context"
+                ],
+                [
+                    "model",
+                    "model:Capell\\UrlManager\\Models\\NotFoundOpportunity",
+                    "Capell\\UrlManager\\Models\\NotFoundOpportunity",
+                    "Capell\\Core\\Support\\CapellCoreManager",
+                    "runtime",
+                    "context"
+                ],
+                [
+                    "admin-page",
+                    "extension-page:capell-app/url-manager:Capell\\UrlManager\\Filament\\Pages\\RedirectRulesPage",
+                    "Capell\\UrlManager\\Filament\\Pages\\RedirectRulesPage",
+                    "Capell\\Admin\\Support\\CapellAdminManager",
+                    "admin",
+                    "context"
+                ],
+                [
+                    "admin-page",
+                    "extension-page:capell-app/url-manager:Capell\\UrlManager\\Filament\\Pages\\NotFoundOpportunitiesPage",
+                    "Capell\\UrlManager\\Filament\\Pages\\NotFoundOpportunitiesPage",
+                    "Capell\\Admin\\Support\\CapellAdminManager",
+                    "admin",
+                    "context"
+                ],
+                [
+                    "admin-action-extender",
+                    "navigation-replacement:Capell\\Admin\\Filament\\Resources\\Redirects\\RedirectResource",
+                    "Capell\\UrlManager\\Filament\\Pages\\RedirectRulesPage",
+                    "Capell\\Admin\\Support\\CapellAdminManager",
+                    "admin",
+                    "context"
+                ],
+                [
+                    "frontend-route-middleware",
+                    "frontend-middleware:Capell\\UrlManager\\Http\\Middleware\\RecordNotFoundOpportunityMiddleware",
+                    "Capell\\UrlManager\\Http\\Middleware\\RecordNotFoundOpportunityMiddleware",
+                    "Capell\\Frontend\\Support\\Routing\\FrontendRouteMiddlewareRegistry",
+                    "frontend",
+                    "context"
+                ],
+                [
+                    "frontend-route-middleware",
+                    "frontend-middleware:Capell\\UrlManager\\Http\\Middleware\\ServeGoneRedirectRuleMiddleware",
+                    "Capell\\UrlManager\\Http\\Middleware\\ServeGoneRedirectRuleMiddleware",
+                    "Capell\\Frontend\\Support\\Routing\\FrontendRouteMiddlewareRegistry",
+                    "frontend",
+                    "context"
+                ]
+            ]
         }
     }
 }

@@ -7,7 +7,7 @@ namespace Capell\UrlManager\Data;
 use Spatie\LaravelData\Data;
 
 /**
- * What one SEO Suite broken-link import did: opportunities it created, broken
+ * What one SEO Checks broken-link import did: opportunities it created, broken
  * links whose URL was already tracked (left unchanged, so hit counts never grow),
  * links skipped because their URL could not be read as a path, links skipped
  * because they point at a site the actor may not manage, and whether the tracked

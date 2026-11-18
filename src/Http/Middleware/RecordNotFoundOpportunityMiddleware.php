@@ -73,13 +73,7 @@ final class RecordNotFoundOpportunityMiddleware
         $limit = max(1, is_numeric($configured) ? (int) $configured : 30);
         $key = 'capell-url-manager:not-found-client:' . hash('sha256', (string) $request->ip());
 
-        if (RateLimiter::tooManyAttempts($key, $limit)) {
-            return true;
-        }
-
-        RateLimiter::hit($key, 60);
-
-        return false;
+        return RateLimiter::hit($key, 60) > $limit;
     }
 
     private function isIgnoredPath(string $path): bool

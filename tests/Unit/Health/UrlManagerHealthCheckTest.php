@@ -7,12 +7,12 @@ use Capell\UrlManager\Health\UrlManagerHealthCheck;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
 use Illuminate\Support\Facades\Schema;
 
-it('reports real URL Manager health diagnostics', function (): void {
-    expect(UrlManagerHealthCheck::runDiagnostics())->toHaveCount(3)
+it('reports real Redirects health diagnostics', function (): void {
+    expect(UrlManagerHealthCheck::runDiagnostics())->toHaveCount(4)
         ->and(UrlManagerHealthCheck::passed())->toBeTrue();
 });
 
-it('fails URL Manager health when a redirect table is missing', function (): void {
+it('fails Redirects health when a redirect table is missing', function (): void {
     Schema::drop('url_manager_redirect_hits');
 
     try {
@@ -27,7 +27,7 @@ it('fails URL Manager health when a redirect table is missing', function (): voi
     }
 });
 
-it('fails URL Manager health when action metadata is missing', function (): void {
+it('fails Redirects health when action metadata is missing', function (): void {
     $check = new UrlManagerHealthCheck([
         'providers' => [
             'runtime' => [UrlManagerServiceProvider::class],
@@ -43,10 +43,10 @@ it('fails URL Manager health when action metadata is missing', function (): void
     ]);
 
     expect($check->actionClassesCheck()->passed)->toBeFalse()
-        ->and($check->actionClassesCheck()->message)->toBe('URL Manager actions are not declared in capell.json.');
+        ->and($check->actionClassesCheck()->message)->toBe('Redirects actions are not declared in capell.json.');
 });
 
-it('fails URL Manager health when provider metadata is missing', function (): void {
+it('fails Redirects health when provider metadata is missing', function (): void {
     $check = new UrlManagerHealthCheck([
         'actions' => [
             'resolveRedirectRule' => ResolveRedirectRuleAction::class,

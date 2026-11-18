@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Filament\Pages\Tables;
 
 use Capell\Core\Support\Permissions\SiteAccess;
+use Capell\UrlManager\Actions\BuildNotFoundRedirectSuggestionsAction;
 use Capell\UrlManager\Actions\ConvertNotFoundOpportunityToRedirectAction;
 use Capell\UrlManager\Actions\ImportSeoSuiteBrokenLinksAction;
 use Capell\UrlManager\Actions\SetNotFoundOpportunityStatusAction;
@@ -75,6 +76,7 @@ final class NotFoundOpportunitiesTable
             ])
             ->headerActions([
                 self::importBrokenLinksAction(),
+                self::suggestTargetsAction(),
             ])
             ->recordActions([
                 self::convertAction(),
@@ -86,6 +88,24 @@ final class NotFoundOpportunitiesTable
                 self::bulkStatusAction('reopenOpportunities', __('capell-url-manager::action.reopen_opportunities'), NotFoundOpportunityStatus::Open),
             ])
             ->defaultSort('hit_count', 'desc');
+    }
+
+    private static function suggestTargetsAction(): Action
+    {
+        return Action::make('suggestTargets')
+            ->label(__('capell-url-manager::action.suggest_targets'))
+            ->icon('heroicon-o-light-bulb')
+            ->authorize(fn (): bool => self::canManageNotFoundOpportunities() && SiteAccess::current()->isGlobal())
+            ->requiresConfirmation()
+            ->modalDescription(__('capell-url-manager::action.suggest_targets_description'))
+            ->action(function (): void {
+                $updated = BuildNotFoundRedirectSuggestionsAction::run();
+
+                Notification::make()
+                    ->title(trans_choice('capell-url-manager::action.suggest_targets_result', $updated, ['count' => $updated]))
+                    ->success()
+                    ->send();
+            });
     }
 
     private static function importBrokenLinksAction(): Action

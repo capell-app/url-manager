@@ -19,13 +19,13 @@ use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
 use Spatie\LaravelPackageTools\Package;
 
-it('declares URL Manager owned models and protected tables', function (): void {
+it('declares Redirects owned models and protected tables', function (): void {
     $manifest = capell_json_file_array(__DIR__ . '/../../capell.json');
     assertCapellPackageDescription('url-manager', $manifest);
 
     expect((new RedirectRule)->getTable())->toBe('url_manager_redirect_rules')
         ->and(data_get($manifest, 'marketplace.summary'))->toBeString()->not->toBeEmpty()
-        ->and(data_get($manifest, 'marketplace.description'))->toContain('CSV import/export for bulk migrations')
+        ->and(data_get($manifest, 'marketplace.description'))->toBeString()->not->toBeEmpty()
         ->and(data_get($manifest, 'marketplace.screenshots'))->toBeArray()->not->toBeEmpty()
         ->and((new RedirectHit)->getTable())->toBe('url_manager_redirect_hits')
         ->and((new NotFoundOpportunity)->getTable())->toBe('url_manager_not_found_opportunities')
@@ -90,7 +90,7 @@ it('declares URL Manager owned models and protected tables', function (): void {
             'seo-suite-broken-url-import',
             'url-manager-admin',
         )
-        ->and(data_get($manifest, 'performance.cacheTags'))->toContain('url-manager')
+        ->and(data_get($manifest, 'performance.cacheTags'))->toBe([])
         ->and(data_get($manifest, 'performance.cacheSafety.invalidationSources'))->toContain([
             'model' => RedirectRule::class,
             'events' => ['saved', 'deleted'],
@@ -110,8 +110,8 @@ it('uses authentic installed-app evidence while keeping documentation fixtures s
     $screenshots = data_get($manifest, 'marketplace.screenshots', []);
     $screenshotEntries = $screenshotContract['entries'] ?? null;
 
-    throw_unless(is_array($screenshots), RuntimeException::class, 'URL Manager screenshots must be an array.');
-    throw_unless(is_array($screenshotEntries), RuntimeException::class, 'URL Manager screenshot entries must be an array.');
+    throw_unless(is_array($screenshots), RuntimeException::class, 'Redirects screenshots must be an array.');
+    throw_unless(is_array($screenshotEntries), RuntimeException::class, 'Redirects screenshot entries must be an array.');
 
     $requiredEntries = collect($screenshotEntries)
         ->filter(static fn (mixed $entry): bool => is_array($entry) && ($entry['required'] ?? null) === true);
@@ -145,20 +145,20 @@ it('uses authentic installed-app evidence while keeping documentation fixtures s
 
     $requiredPaths = [];
     foreach ($requiredEntries as $entry) {
-        throw_unless(is_array($entry), RuntimeException::class, 'URL Manager required entries must be arrays.');
+        throw_unless(is_array($entry), RuntimeException::class, 'Redirects required entries must be arrays.');
         $path = $entry['screenshotPath'] ?? null;
-        throw_unless(is_string($path), RuntimeException::class, 'URL Manager required screenshot paths must be strings.');
+        throw_unless(is_string($path), RuntimeException::class, 'Redirects required screenshot paths must be strings.');
         expect($path)->toStartWith('packages/url-manager/docs/screenshots/');
         $requiredPaths[] = substr($path, strlen('packages/url-manager/'));
     }
 
     $marketplacePaths = [];
     foreach ($screenshots as $screenshot) {
-        throw_unless(is_array($screenshot), RuntimeException::class, 'URL Manager screenshot entries must be arrays.');
+        throw_unless(is_array($screenshot), RuntimeException::class, 'Redirects screenshot entries must be arrays.');
 
         $path = $screenshot['path'] ?? null;
 
-        throw_unless(is_string($path), RuntimeException::class, 'URL Manager screenshot paths must be strings.');
+        throw_unless(is_string($path), RuntimeException::class, 'Redirects screenshot paths must be strings.');
 
         expect($screenshot)->toHaveKeys(['path', 'alt', 'caption'])
             ->and($screenshot['alt'])->toBeString()->not->toBeEmpty()

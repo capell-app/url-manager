@@ -13,7 +13,7 @@ final class PruneRedirectHitsCommand extends Command
 {
     protected $signature = 'url-manager:prune-hits {--days= : Delete redirect-hit rows older than this many days}';
 
-    protected $description = 'Prune old URL Manager redirect-hit rows.';
+    protected $description = 'Prune old redirect-hit rows.';
 
     #[Override]
     public function getDescription(): string

@@ -1,28 +1,28 @@
-# URL Manager
+# Redirects
 
 <!-- prettier-ignore-start -->
 
-## What It Does
+Bookmarked addresses that have changed can still reach the right page. In Redirects you add a rule for where an old address should go, one at a time or from a CSV file. A rule can match one exact address, everything under a path, or a pattern, and send visitors on permanently or temporarily or mark the address as gone. A rule never overrides a page that exists.
 
-URL Manager adds redirect rules, redirect-hit records, and not-found opportunities to Capell. It can resolve redirects, preserve changed URLs, serve gone responses, and convert observed misses into managed rules.
+After installing, run the database migrations, which create the storage for rules and visits. Keep the Laravel scheduler, the server's timer for repeating jobs, running to tidy old visit data every day.
+
+Changing a page's web address adds a rule from the old address to the new one. Moving a parent page adds one for the pages beneath it. Automatic rules follow the page's own site, and a CSV file can name a site per rule. A rule you add in the form applies across all your sites. Anyone who can see Redirects sees every rule for every site and can export them, so give that permission only to those who look after every site.
+
+Broken links lists addresses visitors reached that did not exist. Each shows its hits, the last page that linked to it and when it was last seen, with a button to turn it into a redirect.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/url-manager).
 - **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/url-manager).
 - **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`.
 - **Install:** `composer require capell-app/url-manager`.
 
-Administrators manage redirects and review not-found paths in Filament, while frontend middleware applies gone rules and records eligible misses.
-
-## Who It Is For
-
-**For developers:** Redirect resolution, changed-URL handling, and opportunity conversion live in focused Actions with direct behaviour tests.
-
-**For teams:** Site teams can preserve useful old links and turn real 404 traffic into deliberate redirect decisions.
-
 ## Quick Start
 
 1. Install the package: `composer require capell-app/url-manager`.
-2. Open the package admin surface at `/admin/url-manager/redirects` and confirm URL Manager is available.
+2. Open the package admin surface at `/admin/url-manager/redirects` and confirm Redirects is available.
+
+## For Developers
+
+Redirect resolution, changed-URL handling, and opportunity conversion live in focused Actions with direct behaviour tests.
 
 ## Configure
 
@@ -35,7 +35,6 @@ Administrators manage redirects and review not-found paths in Filament, while fr
 - Run migrations before opening package resources or public routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `url-manager:prune-hits (daily; package registered)`.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
-- Custom write integrations must preserve invalidation for `url-manager` cache tags.
 
 ## Screens And Workflow
 
@@ -71,7 +70,7 @@ Administrators manage redirects and review not-found paths in Filament, while fr
 - Config: `config/capell-url-manager.php`.
 - Settings: no package settings declared.
 - Queues or schedules: scheduled commands `url-manager:prune-hits (daily; package registered)`.
-- Cache tags: `url-manager`.
+- Cache tags: none declared.
 - Commands: `url-manager:prune-hits`, `url-manager:reduce-referrers`.
 
 ## Troubleshooting
@@ -104,6 +103,6 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
-- Related packages: [Migration Assistant](../migration-assistant/README.md), [SEO Suite](../seo-suite/README.md), [Site Discovery](../site-discovery/README.md), [WordPress Importer](../wordpress-importer/README.md).
+- Related packages: [Migration Assistant](../migration-assistant/README.md), [SEO Checks](../seo-suite/README.md), [Site Discovery](../site-discovery/README.md), [WordPress Importer](../wordpress-importer/README.md).
 
 <!-- prettier-ignore-end -->

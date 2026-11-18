@@ -110,6 +110,19 @@ it('records changed page URL events as managed redirect rules', function (): voi
         ->and($redirectRule?->language_id)->toBe(1);
 });
 
+it('ignores a changed page URL event that has no previous address', function (): void {
+    (new RecordRedirectForChangedPageUrl)->handle(new PageUrlChanged(
+        page_url_id: 10,
+        page_id: 20,
+        site_id: 1,
+        language_id: 1,
+        old_url: '',
+        new_url: '/new-page/',
+    ));
+
+    expect(RedirectRule::query()->count())->toBe(0);
+});
+
 function urlManagerTestSite(): Site
 {
     $site = new Site;

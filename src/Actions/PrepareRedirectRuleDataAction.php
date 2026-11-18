@@ -42,6 +42,7 @@ final class PrepareRedirectRuleDataAction
         $targetUrl = NormalizeManagedUrlAction::run($data->targetUrl, allowAbsolute: true);
         $this->assertAllowedTargetUrl($targetUrl);
         $this->assertNotSelfRedirect($data->matchType, $sourceUrl, $targetUrl);
+        $this->assertPrefixTargetOutsideSource($data->matchType, $sourceUrl, $targetUrl);
         $targetUrl = $this->resolveFinalTargetUrl($sourceUrl, $targetUrl, $data, $ignoredRuleId);
         $this->assertAllowedTargetUrl($targetUrl);
         $this->assertNotSelfRedirect($data->matchType, $sourceUrl, $targetUrl);
@@ -86,6 +87,25 @@ final class PrepareRedirectRuleDataAction
     private function assertNotSelfRedirect(RedirectMatchType $matchType, string $sourceUrl, string $targetUrl): void
     {
         throw_if($matchType !== RedirectMatchType::Regex && $sourceUrl === $targetUrl, InvalidArgumentException::class, __('capell-url-manager::validation.self_redirect'));
+    }
+
+    /**
+     * A prefix rule whose target sits inside its own source prefix feeds its
+     * output back into itself, so every redirected request matches again.
+     */
+    private function assertPrefixTargetOutsideSource(RedirectMatchType $matchType, string $sourceUrl, string $targetUrl): void
+    {
+        if ($matchType !== RedirectMatchType::Prefix || parse_url($targetUrl, PHP_URL_HOST) !== null) {
+            return;
+        }
+
+        $targetPath = parse_url($targetUrl, PHP_URL_PATH);
+
+        throw_if(
+            is_string($targetPath) && ($targetPath === $sourceUrl || str_starts_with($targetPath, rtrim($sourceUrl, '/') . '/')),
+            InvalidArgumentException::class,
+            __('capell-url-manager::validation.redirect_loop'),
+        );
     }
 
     private function resolveFinalTargetUrl(string $sourceUrl, string $targetUrl, RedirectRuleData $data, ?int $ignoredRuleId): string

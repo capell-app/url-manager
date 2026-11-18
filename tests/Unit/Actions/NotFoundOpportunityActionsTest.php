@@ -176,7 +176,7 @@ it('ignores and reopens 404 opportunities without changing converted rows', func
 function urlManagerModelId(Model $model): int
 {
     $id = $model->getKey();
-    throw_unless(is_int($id), RuntimeException::class, 'Expected an integer URL Manager model ID.');
+    throw_unless(is_int($id), RuntimeException::class, 'Expected an integer Redirects model ID.');
 
     return $id;
 }

@@ -146,6 +146,7 @@ it('serves managed 410 gone rules before the frontend 404 response is recorded',
     );
 
     expect($response->getStatusCode())->toBe(Response::HTTP_GONE)
+        ->and((string) $response->getContent())->toContain(__('capell-url-manager::generic.gone_page_title'))
         ->and(NotFoundOpportunity::query()->count())->toBe(0);
 });
 

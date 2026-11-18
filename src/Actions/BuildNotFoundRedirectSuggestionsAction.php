@@ -61,7 +61,7 @@ final class BuildNotFoundRedirectSuggestionsAction
                 $query->whereNull('language_id')
                     ->when($opportunity->language_id !== null, fn (Builder $query): Builder => $query->orWhere('language_id', $opportunity->language_id));
             })
-            ->where('target_url', 'like', '%' . $sourceSlug . '%')
+            ->where('target_url', 'like', '%' . addcslashes($sourceSlug, '\\%_') . '%')
             ->orderByRaw('site_id IS NULL')
             ->orderByRaw('language_id IS NULL')
             ->first();

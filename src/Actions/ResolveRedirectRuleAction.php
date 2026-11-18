@@ -158,7 +158,7 @@ final class ResolveRedirectRuleAction
                 ->where('match_type', RedirectMatchType::Regex->value)
                 ->orderByDesc('priority')
                 ->orderBy('id')
-                ->limit($this->positiveConfigInteger('capell-url-manager.redirects.regex.max_rules_checked', 100))
+                ->limit(CountRedirectRegexRulesBeyondLimitAction::limit())
                 ->get()
                 ->map(static fn (RedirectRule $rule): array => $rule->getAttributes())
                 ->all(),

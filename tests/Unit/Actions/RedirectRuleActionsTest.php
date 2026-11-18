@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Capell\UrlManager\Actions\BuildCanonicalUrlAction;
+use Capell\UrlManager\Actions\CountRedirectRegexRulesBeyondLimitAction;
 use Capell\UrlManager\Actions\ExportRedirectRulesAction;
 use Capell\UrlManager\Actions\ImportRedirectRulesAction;
 use Capell\UrlManager\Actions\InvalidateRedirectRuleRuntimeCacheAction;
@@ -13,17 +14,21 @@ use Capell\UrlManager\Actions\PruneRedirectHitsAction;
 use Capell\UrlManager\Actions\RecordChangedUrlRedirectAction;
 use Capell\UrlManager\Actions\RecordRedirectHitAction;
 use Capell\UrlManager\Actions\ResolveRedirectRuleAction;
+use Capell\UrlManager\Actions\SetRedirectRuleStatusAction;
 use Capell\UrlManager\Actions\UpdateRedirectRuleAction;
 use Capell\UrlManager\Actions\UpsertRedirectRuleAction;
 use Capell\UrlManager\Data\ChangedUrlRedirectData;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
+use Capell\UrlManager\Enums\RedirectRuleStatus;
+use Capell\UrlManager\Health\UrlManagerHealthCheck;
 use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
 
 it('upserts and resolves an exact redirect rule with hit tracking', function (): void {
     config(['capell-url-manager.hit_recording.defer' => false]);
@@ -328,6 +333,22 @@ it('records only the referring page of a redirect hit, never its query string or
         ->toBe(['https://mail.example/inbox/42', null, null]);
 });
 
+it('keys the stored visitor hashes with the application key so they cannot be reversed from a leaked table', function (): void {
+    config(['capell-url-manager.hit_recording.defer' => false]);
+    $redirectRule = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/tracked', targetUrl: '/target'));
+
+    RecordRedirectHitAction::run($redirectRule, '/tracked', userAgent: 'Agent/1.0', ipAddress: '203.0.113.9');
+
+    $hit = RedirectHit::query()->firstOrFail();
+
+    $key = config('app.key');
+    $key = is_string($key) ? $key : '';
+
+    expect($hit->getAttribute('user_agent_hash'))->toBe(hash_hmac('sha256', 'Agent/1.0', $key))
+        ->and($hit->getAttribute('ip_hash'))->toBe(hash_hmac('sha256', '203.0.113.9', $key))
+        ->and($hit->getAttribute('ip_hash'))->not->toBe(hash('sha256', '203.0.113.9'));
+});
+
 it('prunes redirect hit rows older than the configured retention window', function (): void {
     config(['capell-url-manager.hit_recording.defer' => false]);
 
@@ -480,6 +501,18 @@ it('records redirects for changed page urls', function (): void {
         ->and($resolution?->targetUrl)->toBe('/new-page');
 });
 
+it('records no redirect when a changed url has no previous address', function (string $previousUrl): void {
+    $redirectRule = RecordChangedUrlRedirectAction::run(new ChangedUrlRedirectData(
+        previousUrl: $previousUrl,
+        currentUrl: '/new-page',
+        siteId: 10,
+        languageId: 20,
+    ));
+
+    expect($redirectRule)->toBeNull()
+        ->and(RedirectRule::query()->count())->toBe(0);
+})->with(['empty' => [''], 'whitespace' => ['   ']]);
+
 it('records prefix redirects when a parent page url changes', function (): void {
     RecordChangedUrlRedirectAction::run(new ChangedUrlRedirectData(
         previousUrl: '/services',
@@ -502,4 +535,94 @@ it('does not record a redirect when changed page urls normalize to the same path
 
     expect($redirectRule)->toBeNull()
         ->and(RedirectRule::query()->count())->toBe(0);
+});
+
+it('refuses to replace an existing redirect when asked only to create one', function (): void {
+    $existing = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/taken', targetUrl: '/first'));
+
+    expect(fn () => UpsertRedirectRuleAction::run(
+        new RedirectRuleData(sourceUrl: '/taken/', targetUrl: '/second'),
+        replaceExisting: false,
+    ))->toThrow(ValidationException::class);
+
+    expect($existing->refresh()->target_url)->toBe('/first')
+        ->and(RedirectRule::query()->count())->toBe(1);
+
+    $replaced = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/taken', targetUrl: '/second'));
+
+    expect($replaced->getKey())->toBe($existing->getKey())
+        ->and($replaced->target_url)->toBe('/second');
+});
+
+it('lets a page move back to a url it used to occupy without a redirect loop', function (): void {
+    RecordChangedUrlRedirectAction::run(new ChangedUrlRedirectData(previousUrl: '/about', currentUrl: '/about-us', siteId: 10, languageId: 20));
+
+    $reverse = RecordChangedUrlRedirectAction::run(new ChangedUrlRedirectData(previousUrl: '/about-us', currentUrl: '/about', siteId: 10, languageId: 20));
+
+    $movedAway = ResolveRedirectRuleAction::run('/about-us', siteId: 10, languageId: 20);
+
+    expect($reverse?->source_url)->toBe('/about-us')
+        ->and($reverse?->target_url)->toBe('/about')
+        ->and(ResolveRedirectRuleAction::run('/about', siteId: 10, languageId: 20))->toBeNull()
+        ->and($movedAway)->not->toBeNull()
+        ->and($movedAway?->targetUrl)->toBe('/about')
+        ->and(RedirectRule::query()->where('source_url', '/about')->where('status', 'active')->count())->toBe(0);
+});
+
+it('refuses to activate a redirect that would close a loop with rules activated since it was saved', function (): void {
+    $dormant = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/a', targetUrl: '/b', status: RedirectRuleStatus::Inactive));
+    UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/b', targetUrl: '/a'));
+
+    expect(fn (): int => SetRedirectRuleStatusAction::run($dormant, RedirectRuleStatus::Active))
+        ->toThrow(InvalidArgumentException::class)
+        ->and($dormant->refresh()->status)->toBe(RedirectRuleStatus::Inactive);
+});
+
+it('leaves every rule inactive when one rule in a bulk activation would loop', function (): void {
+    $fine = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/fine', targetUrl: '/elsewhere', status: RedirectRuleStatus::Inactive));
+    $looping = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/x', targetUrl: '/y', status: RedirectRuleStatus::Inactive));
+    UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/y', targetUrl: '/x'));
+
+    expect(fn (): int => SetRedirectRuleStatusAction::run(collect([$fine, $looping]), RedirectRuleStatus::Active))
+        ->toThrow(InvalidArgumentException::class)
+        ->and($fine->refresh()->status)->toBe(RedirectRuleStatus::Inactive);
+});
+
+it('flattens the chain a rule joins when it is activated', function (): void {
+    $dormant = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/old', targetUrl: '/mid', status: RedirectRuleStatus::Inactive));
+    UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/mid', targetUrl: '/final'));
+
+    SetRedirectRuleStatusAction::run($dormant, RedirectRuleStatus::Active);
+
+    expect($dormant->refresh()->target_url)->toBe('/final');
+});
+
+it('refuses a prefix redirect whose target sits inside its own prefix', function (): void {
+    expect(fn () => UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/docs', targetUrl: '/docs/v2', matchType: RedirectMatchType::Prefix)))
+        ->toThrow(InvalidArgumentException::class);
+
+    $sibling = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/docs', targetUrl: '/docs-v2', matchType: RedirectMatchType::Prefix));
+
+    expect($sibling->exists)->toBeTrue();
+});
+
+it('reports the active regex rules a request never reaches because of the checked-rules limit', function (): void {
+    config(['capell-url-manager.redirects.regex.max_rules_checked' => 2]);
+
+    foreach (['/a', '/b', '/c'] as $path) {
+        UpsertRedirectRuleAction::run(new RedirectRuleData(
+            sourceUrl: '#^' . $path . '/(.*)$#',
+            targetUrl: '/target/$1',
+            matchType: RedirectMatchType::Regex,
+            siteId: 1,
+            languageId: 1,
+        ));
+    }
+
+    $action = CountRedirectRegexRulesBeyondLimitAction::make();
+
+    expect($action->handle(1, 1))->toBe(1)
+        ->and($action->handle(2, 1))->toBe(0)
+        ->and($action->scopesOverLimit())->toBe([['site_id' => 1, 'language_id' => 1, 'count' => 3]])
+        ->and((new UrlManagerHealthCheck)->regexRuleLimitCheck()->passed)->toBeFalse();
 });

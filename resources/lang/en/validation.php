@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'import_file_too_large' => 'The redirect import file may not be larger than :max KB.',
+    'redirect_already_exists' => 'A redirect already exists for this URL, site and language. Edit the existing redirect to change where it goes.',
     'url_empty' => 'URL cannot be empty.',
     'path_must_start_with_slash' => 'Managed URL paths must start with a slash.',
     'self_redirect' => 'A redirect cannot point to itself.',
@@ -29,5 +30,6 @@ return [
     'redirect_graph_ambient_transaction' => 'Redirect rules cannot be changed inside an existing database transaction.',
     'import_scope_not_found' => 'The :field scope ID :id must identify an existing record.',
     'import_review_required' => 'Review a non-empty CSV and resolve every row needing attention before applying.',
+    'redirect_site_not_authorised' => 'You can only manage redirects for sites you are assigned to. A redirect for every site needs access to all sites.',
     'site_not_authorised' => 'You can only manage 404 opportunities for sites you are assigned to. Ask an administrator for access to this site.',
 ];

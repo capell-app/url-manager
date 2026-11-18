@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Providers;
 
+use Capell\Admin\Filament\Actions\Page\DeletePageAction;
+use Capell\Admin\Filament\Resources\Redirects\RedirectResource;
 use Capell\Admin\Support\CapellAdminManager;
 use Capell\Core\Contracts\RedirectResolver;
 use Capell\Core\Enums\PackageTypeEnum;
+use Capell\Core\Events\PageDeleted;
 use Capell\Core\Events\PageUrlChanged;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
+use Capell\Core\Models\Page;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\TableName;
 use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
@@ -21,9 +25,12 @@ use Capell\UrlManager\Filament\Pages\RedirectRulesPage;
 use Capell\UrlManager\Http\Middleware\RecordNotFoundOpportunityMiddleware;
 use Capell\UrlManager\Http\Middleware\ServeGoneRedirectRuleMiddleware;
 use Capell\UrlManager\Listeners\RecordRedirectForChangedPageUrl;
+use Capell\UrlManager\Listeners\RecordRedirectForDeletedPage;
 use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectHit;
 use Capell\UrlManager\Models\RedirectRule;
+use Capell\UrlManager\Support\DeletedPageRedirectChoice;
+use Capell\UrlManager\Support\DeletePageRedirectDialog;
 use Capell\UrlManager\Support\Redirects\UrlManagerRedirectResolver;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
@@ -59,6 +66,7 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
                 '2026_10_21_120100_reduce_stored_redirect_hit_referrers',
                 '2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table',
                 '2026_11_04_120000_bound_url_manager_not_found_opportunities',
+                '2026_11_14_120000_add_source_hash_lookup_index_to_url_manager_redirect_rules_table',
             ]);
     }
 
@@ -70,6 +78,7 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
             ->registerProtectedTables()
             ->registerRedirectResolver()
             ->registerChangedUrlListener()
+            ->registerDeletedPageRedirect()
             ->registerLanguageDeletionListener()
             ->registerRetentionSchedule()
             ->registerAdminPages()
@@ -130,6 +139,25 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
         return $this;
     }
 
+    /**
+     * A deleted page's addresses answer 301 to the target the editor picks in the delete dialog (prefilled with the
+     * nearest published ancestor) or 410 Gone when they pick none.
+     */
+    private function registerDeletedPageRedirect(): self
+    {
+        $this->app->singleton(DeletedPageRedirectChoice::class);
+
+        if (class_exists(PageDeleted::class)) {
+            Event::listen(PageDeleted::class, [RecordRedirectForDeletedPage::class, 'handle']);
+        }
+
+        if (class_exists(DeletePageAction::class)) {
+            DeletePageAction::configureUsing(DeletePageRedirectDialog::configure(...));
+        }
+
+        return $this;
+    }
+
     private function registerLanguageDeletionListener(): self
     {
         // Languages soft-delete; only a permanent delete lets the foreign key null
@@ -179,6 +207,8 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
         $registerPages = static function (CapellAdminManager $capellAdminManager): void {
             $capellAdminManager->registerExtensionPage(self::$packageName, RedirectRulesPage::class);
             $capellAdminManager->registerExtensionPage(self::$packageName, NotFoundOpportunitiesPage::class);
+            // The redirect rules page supersedes the core Redirects list, so it takes that sidebar slot.
+            $capellAdminManager->replaceNavigationItem(RedirectResource::class, RedirectRulesPage::class);
         };
 
         if ($this->app->bound(CapellAdminManager::class)) {

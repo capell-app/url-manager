@@ -24,7 +24,7 @@ use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * Turns SEO Suite's failed link checks into 404 opportunities. Only links that
+ * Turns SEO Checks's failed link checks into 404 opportunities. Only links that
  * point at this install (a relative path, the application host or a served site
  * domain) are imported: a dead link to another website is not a missing page here
  * and a redirect on this site cannot fix it. Imported rows count no visits, so

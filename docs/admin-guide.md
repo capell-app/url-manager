@@ -1,12 +1,12 @@
-# Using URL Manager
+# Using Redirects
 
 This guide is for editors who keep links working and owners deciding how to handle moved pages. Every step uses the labels you see on screen.
 
-## Using URL Manager (editor how-to)
+## Using Redirects (editor how-to)
 
 ### How to create a redirect
 
-1. Go to **URL Manager**.
+1. Go to **Redirects**.
 2. Click **Add redirect**.
 3. Enter the source URL and choose **Permanent (301)**, **Temporary (302)**, or **Gone (410)**. Enter a destination for a move; Gone needs no destination.
 4. Save. New redirects are active, match the exact URL and preserve query strings by default.
@@ -15,9 +15,9 @@ Open **Advanced** to choose an exact status code (301, 302, 307, 308 or 410), pr
 
 ### How to check your redirects are working
 
-1. Go to **URL Manager** and review the list of redirects.
+1. Go to **Redirects** and review the list of redirects.
 2. The default table shows **Route**, **Redirect type** (including active/inactive status), and **Activity**. Use the column selector for match type, priority, separate destination/status columns and the exact last-hit time.
-3. Use this view to confirm URL Manager is installed and tracking redirect health before any SEO clean-up work.
+3. Use this view to confirm Redirects is installed and tracking redirect health before any SEO clean-up work.
 
 ### How to fix a link that moved
 
@@ -45,10 +45,10 @@ The final row intentionally has no target because HTTP 410 marks the old campaig
 
 ### How to export your redirects
 
-1. In **URL Manager**, open **Import and export** and choose **Export redirects**.
+1. In **Redirects**, open **Import and export** and choose **Export redirects**.
 2. Save the file as a backup or to review your redirects in a spreadsheet.
 
-## Rolling out URL Manager (for owners)
+## Rolling out Redirects (for owners)
 
 ### Turn on first
 

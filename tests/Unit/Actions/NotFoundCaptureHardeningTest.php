@@ -204,7 +204,7 @@ it('imports only broken links that point at this site, scopes them to the linkin
 it('returns the normal 404 when the cache behind the rate limiter is down', function (): void {
     Exceptions::fake();
     config(['capell-url-manager.not_found.ignored_path_prefixes' => []]);
-    RateLimiter::shouldReceive('tooManyAttempts')->andThrow(new RuntimeException('Cache store unreachable.'));
+    RateLimiter::shouldReceive('hit')->andThrow(new RuntimeException('Cache store unreachable.'));
 
     $response = urlManagerMiss('/missing-while-cache-down');
 

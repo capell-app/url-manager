@@ -5,7 +5,7 @@
     "requiresInstalledPackage": true,
     "requiredEvidencePolicy": "distinct-required-surfaces",
     "auditStatus": "authentic-installed-app-captured",
-    "auditReason": "Required evidence is captured from the installed URL Manager Filament admin after deterministic redirect and not-found setup.",
+    "auditReason": "Required evidence is captured from the installed Redirects Filament admin after deterministic redirect and not-found setup.",
     "outputDirectory": "packages/url-manager/docs/screenshots",
     "entries": [
         {
@@ -24,7 +24,7 @@
             "evidenceKind": "installed-app-filament-capture",
             "notes": "Open the saved seeded redirect in the real Edit redirect action to inspect its source, destination and response outcome without changing it.",
             "screenshotPath": "packages/url-manager/docs/screenshots/installed-rule-created.png",
-            "useCase": "An editor inspects a saved managed redirect through the installed URL Manager admin.",
+            "useCase": "An editor inspects a saved managed redirect through the installed Redirects admin.",
             "beforeWait": [
                 {
                     "type": "fill",
@@ -447,7 +447,7 @@
             "fixtureKind": "documentation-outcome-fixture",
             "notes": "Real native redirect table with owned exact, prefix and Gone rules. Match type and live activity columns are visible; hit counts remain actual observed values, with no fabricated traffic.",
             "screenshotPath": "packages/url-manager/docs/screenshots/redirect-health-snapshot-output.png",
-            "useCase": "An operator verifies URL Manager is installed, tracking redirect health, and ready for SEO remediation work.",
+            "useCase": "An operator verifies Redirects is installed, tracking redirect health, and ready for SEO remediation work.",
             "requiresPackages": ["capell-app/url-manager"],
             "beforeWait": [
                 {
@@ -637,7 +637,7 @@
             "evidenceKind": "installed-app-filament-capture",
             "notes": "Captured after submitting the real Create redirect action in a freshly installed local Capell application. Capture this same admin surface with the fully collapsible sidebar opened.",
             "screenshotPath": "packages/url-manager/docs/screenshots/url-manager-admin-sidebar-menu-open.png",
-            "useCase": "An editor creates a managed redirect through the installed URL Manager admin.",
+            "useCase": "An editor creates a managed redirect through the installed Redirects admin.",
             "beforeWait": [
                 {
                     "type": "click",

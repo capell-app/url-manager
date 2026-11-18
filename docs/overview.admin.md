@@ -1,6 +1,6 @@
 ## What it does for you
 
-URL Manager keeps your links working. When a page moves or a URL changes, you send the old address to the new one with a redirect, so visitors and search engines always land in the right place. You can fix one link at a time or import many at once.
+Redirects keeps your links working. When a page moves or a URL changes, you send the old address to the new one with a redirect, so visitors and search engines always land in the right place. You can fix one link at a time or import many at once.
 
 ## Your screens
 
@@ -19,7 +19,7 @@ URL Manager keeps your links working. When a page moves or a URL changes, you se
 
 ## Where to find it
 
-Go to **URL Manager** in the admin to manage redirects and review 404s.
+Go to **Redirects** in the admin to manage redirects and review 404s.
 
 ## Access and data visibility
 
@@ -57,9 +57,9 @@ Frontend 404 responses are grouped by normalised path unless capture is disabled
 
 Recording is bounded so scanner traffic cannot fill the table. One client address records at most 30 misses a minute (`not_found.max_recordings_per_client_per_minute`); further misses still return 404 but are not counted, and only a hash of the address is used for the limit. At most 10,000 distinct URLs are tracked (`not_found.max_tracked_urls`); once full, URLs already listed keep counting and new ones are dropped until pruning frees space. The limit is held in the database: each new URL claims a slot on a counter row in the same transaction as its insert, so concurrent misses cannot exceed it, and a unique index on the site, language and URL (with 0 standing for no site or language) means the same URL is never stored twice. Repeat misses are counted with one atomic update, so concurrent visits are never lost. If the database fails while a miss is recorded, the visitor still gets the ordinary 404 and nothing is stored.
 
-The SEO Suite broken-link import records each link against the site it points at: a relative link belongs to the linking page's site, and an absolute link to the site that serves its domain. A link to a site you do not manage is skipped, as is an address that cannot be read as a page path (a link to a site's root is its home page, `/`); the result notification counts both.
+The SEO Checks broken-link import records each link against the site it points at: a relative link belongs to the linking page's site, and an absolute link to the site that serves its domain. A link to a site you do not manage is skipped, as is an address that cannot be read as a page path (a link to a site's root is its home page, `/`); the result notification counts both.
 
-When SEO Suite is installed, **Import broken links from SEO Suite** on the 404 list adds links on this site that SEO Suite saw returning an error. Links to other websites are skipped, each link is scoped to the site of the page that contains it, and running the import again does not change hit counts. It requires `Manage:NotFoundOpportunities`.
+When SEO Checks is installed, **Import broken links from SEO Checks** on the 404 list adds links on this site that SEO Checks saw returning an error. Links to other websites are skipped, each link is scoped to the site of the page that contains it, and running the import again does not change hit counts. It requires `Manage:NotFoundOpportunities`.
 
 Redirect hit rows retain the normalised request path and the referring page in plaintext; IP address and user-agent values are stored as SHA-256 hashes. A 404 opportunity stores its path, context and the most recent referring page in plaintext. Both kinds of record reduce a referrer to its scheme, host, port and path: query strings, fragments, credentials and `;parameter` segments are never stored, and a value that is not a valid http(s) URL is discarded. The path is kept because it identifies the referring page, so a page whose own path embeds a secret in a plain segment would be stored as it is. Query strings are removed from the managed source path. Treat these records as browsing data and restrict database, backup, and admin access accordingly.
 
@@ -67,7 +67,7 @@ Upgrading: ask your deployment operator to complete the [referrer reduction proc
 
 The maintenance command `url-manager:prune-hits` removes both old redirect-hit rows and old broken-link records. Their default retention windows are 365 and 180 days respectively; `--days` applies one override to both. Pruning hit rows does not reset the cumulative hit count or last-hit time shown on the redirect rule.
 
-The package registers `url-manager:prune-hits` with Laravel's runtime schedule to run daily without overlapping. Operations only need to keep Laravel's scheduler running; no separate URL Manager cron entry is required.
+The package registers `url-manager:prune-hits` with Laravel's runtime schedule to run daily without overlapping. Operations only need to keep Laravel's scheduler running; no separate Redirects cron entry is required.
 
 ## Good to know
 

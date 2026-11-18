@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8" />
     <meta
         name="viewport"
         content="width=device-width, initial-scale=1"
     />
-    <title>Page no longer available</title>
+    <title>{{ __('capell-url-manager::generic.gone_page_title') }}</title>
     <style>
         :root {
             color-scheme: light;
@@ -75,10 +75,13 @@
 <body>
     <main>
         <article>
-            <p class="status">Gone</p>
-            <h1>This page is no longer available.</h1>
-            <p>The address you followed has been permanently retired. Please return to the homepage to continue exploring.</p>
-            <a href="/">Return to the homepage</a>
+            <p class="status">{{ __('capell-url-manager::generic.gone_page_status') }}</p>
+            <h1>{{ __('capell-url-manager::generic.gone_page_heading') }}</h1>
+            <p>{{ __('capell-url-manager::generic.gone_page_body') }}</p>
+            <a
+                href="/"
+                >{{ __('capell-url-manager::generic.gone_page_home') }}</a
+            >
         </article>
     </main>
 </body>

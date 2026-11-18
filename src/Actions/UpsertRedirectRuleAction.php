@@ -7,11 +7,12 @@ namespace Capell\UrlManager\Actions;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Support\Redirects\RedirectGraphMutationMutex;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * @method static RedirectRule run(RedirectRuleData $data)
+ * @method static RedirectRule run(RedirectRuleData $data, bool $replaceExisting = true)
  */
 final class UpsertRedirectRuleAction
 {
@@ -22,10 +23,28 @@ final class UpsertRedirectRuleAction
         private readonly RedirectGraphMutationMutex $graphMutex,
     ) {}
 
-    public function handle(RedirectRuleData $data): RedirectRule
+    /**
+     * @param  bool  $replaceExisting  When false, a rule already stored for the same source, scope and match type is refused instead of overwritten.
+     *
+     * @throws ValidationException
+     */
+    public function handle(RedirectRuleData $data, bool $replaceExisting = true): RedirectRule
     {
-        return $this->graphMutex->run(function () use ($data): RedirectRule {
+        return $this->graphMutex->run(function () use ($data, $replaceExisting): RedirectRule {
             $prepared = PrepareRedirectRuleDataAction::run($data);
+
+            if (! $replaceExisting) {
+                $exists = RedirectRule::query()
+                    ->where('site_scope_key', $data->siteId ?? 0)
+                    ->where('language_scope_key', $data->languageId ?? 0)
+                    ->where('source_hash', $this->hash($prepared->sourceUrl))
+                    ->where('match_type', $data->matchType->value)
+                    ->exists();
+
+                throw_if($exists, ValidationException::withMessages([
+                    'source_url' => __('capell-url-manager::validation.redirect_already_exists'),
+                ]));
+            }
 
             /** @var RedirectRule $redirectRule */
             $redirectRule = RedirectRule::query()->updateOrCreate(

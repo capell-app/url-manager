@@ -2,16 +2,19 @@
 
 declare(strict_types=1);
 
+use Capell\Admin\Filament\Resources\Redirects\RedirectResource;
+use Capell\Admin\Support\CapellAdminManager;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\PackageRegistry\CapellPackageRegistry;
 use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
+use Capell\UrlManager\Filament\Pages\RedirectRulesPage;
 use Capell\UrlManager\Http\Middleware\RecordNotFoundOpportunityMiddleware;
 use Capell\UrlManager\Http\Middleware\ServeGoneRedirectRuleMiddleware;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
 
-it('registers daily non-overlapping URL Manager retention pruning', function (): void {
+it('registers daily non-overlapping Redirects retention pruning', function (): void {
     $schedule = new Schedule;
     app()->instance(Schedule::class, $schedule);
 
@@ -59,10 +62,19 @@ it('registers installed frontend recovery middleware before page resolution', fu
     $frontendResolvePosition = array_search('frontend.resolve', $middleware, true);
 
     if (! is_int($recordNotFoundPosition) || ! is_int($serveGonePosition) || ! is_int($frontendResolvePosition)) {
-        throw new RuntimeException('Expected installed URL Manager recovery middleware.');
+        throw new RuntimeException('Expected installed Redirects recovery middleware.');
     }
 
     expect($middleware)->toContain(RecordNotFoundOpportunityMiddleware::class, ServeGoneRedirectRuleMiddleware::class)
         ->and($recordNotFoundPosition)->toBeLessThan($serveGonePosition)
         ->and($serveGonePosition)->toBeLessThan($frontendResolvePosition);
 })->with([false, true]);
+
+it('shows redirect rules in place of the core Redirects sidebar item', function (): void {
+    app()->singletonIf(CapellPackageRegistry::class);
+    CapellCore::forcePackageInstalled(UrlManagerServiceProvider::$packageName);
+    app()->register(UrlManagerServiceProvider::class, force: true);
+
+    expect(resolve(CapellAdminManager::class)->getNavigationReplacements())
+        ->toMatchArray([RedirectResource::class => RedirectRulesPage::class]);
+});

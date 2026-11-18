@@ -20,9 +20,9 @@ $inputs = []; // Supply the arguments required by the action handle() method.
 resolve(\Capell\UrlManager\Actions\AuditRedirectRuleScopeKeyMigrationAction::class)->handle(...$inputs);
 ```
 
-<!-- example: action buildCanonicalUrl -->
-
 Deprecated: this action is removed in the next major release and no public render uses it. See the package README's Upgrading section for the replacement.
+
+<!-- example: action buildCanonicalUrl -->
 
 ```php
 <?php
@@ -200,4 +200,36 @@ resolve(\Capell\UrlManager\Actions\SetRedirectRuleStatusAction::class)->handle(.
 declare(strict_types=1);
 $inputs = []; // Supply the arguments required by the action handle() method.
 resolve(\Capell\UrlManager\Actions\UpsertRedirectRuleAction::class)->handle(...$inputs);
+```
+
+Every page delete fires `PageDeleted`, and `RecordRedirectForDeletedPage` records an answer for each of the page's addresses: a permanent redirect to the target the editor chose, or 410 Gone when no choice was remembered, which is what a delete made in code gets. To send a page you deleted in code somewhere, call the action after the delete: it replaces the 410 rules with redirects. It returns the number of rules recorded, and a failure is reported without undoing the deletion.
+
+<!-- example: action recordDeletedPageRedirect -->
+
+```php
+<?php
+
+declare(strict_types=1);
+
+// Load the page with its trashed records: it is already deleted.
+$page = \Capell\Core\Models\Page::withTrashed()->findOrFail($pageId);
+$target = '/guides';
+
+// Pass the target as both the chosen and the offered address to let each
+// language use its own nearest published ancestor. Pass null for 410 Gone.
+$recorded = \Capell\UrlManager\Actions\RecordDeletedPageRedirectAction::run($page, $target, $target);
+```
+
+The closest published ancestor of a page in one language is the natural place to send visitors once the page is gone. The action returns its address, or null when no published, undeleted ancestor has an active address in that language. Unpublished and deleted ancestors are skipped.
+
+<!-- example: action resolveNearestPublishedAncestorUrl -->
+
+```php
+<?php
+
+declare(strict_types=1);
+
+$page = \Capell\Core\Models\Page::query()->findOrFail($pageId);
+
+$address = \Capell\UrlManager\Actions\ResolveNearestPublishedAncestorUrlAction::run($page, $languageId);
 ```

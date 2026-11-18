@@ -36,7 +36,7 @@ final class ServeGoneRedirectRuleMiddleware
         );
 
         if ($resolution instanceof RedirectResolutionData && $resolution->statusCode === Response::HTTP_GONE) {
-            return new Response('', Response::HTTP_GONE);
+            return response()->view('capell-url-manager::public.gone', [], Response::HTTP_GONE);
         }
 
         return $response;

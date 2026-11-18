@@ -1,0 +1,103 @@
+[
+    {
+        "claim": "In Redirects you add a rule for where an old address should go, one at a time or from a CSV file",
+        "evidence": [
+            "src/Filament/Pages/RedirectRulesPage.php",
+            "src/Filament/Pages/Tables/RedirectRulesTable.php",
+            "src/Actions/ImportRedirectRulesAction.php",
+            "resources/lang/en/generic.php"
+        ]
+    },
+    {
+        "claim": "A rule can match one exact address, everything under a path, or a pattern",
+        "evidence": [
+            "src/Enums/RedirectMatchType.php",
+            "src/Actions/ResolveRedirectRuleAction.php"
+        ]
+    },
+    {
+        "claim": "A rule can send visitors on permanently or temporarily or mark the address as gone",
+        "evidence": [
+            "src/Enums/RedirectOutcome.php",
+            "src/Enums/RedirectStatusCode.php",
+            "src/Filament/Pages/Schemas/RedirectRuleForm.php",
+            "config/capell-url-manager.php"
+        ]
+    },
+    {
+        "claim": "A rule never overrides a page that exists",
+        "evidence": [
+            "src/Support/Redirects/UrlManagerRedirectResolver.php",
+            "src/Http/Middleware/ServeGoneRedirectRuleMiddleware.php"
+        ]
+    },
+    {
+        "claim": "After installing, run the database migrations, which create the storage for rules and visits",
+        "evidence": [
+            "database/migrations/2026_05_31_000001_create_url_manager_redirect_rules_table.php",
+            "database/migrations/2026_05_31_000002_create_url_manager_redirect_hits_table.php",
+            "database/migrations/2026_05_31_000003_create_url_manager_not_found_opportunities_table.php"
+        ]
+    },
+    {
+        "claim": "Keep the Laravel scheduler running to tidy old visit data every day",
+        "evidence": [
+            "src/Providers/UrlManagerServiceProvider.php",
+            "src/Console/Commands/PruneRedirectHitsCommand.php",
+            "config/capell-url-manager.php"
+        ]
+    },
+    {
+        "claim": "Changing a page's web address adds a rule from the old address to the new one",
+        "evidence": [
+            "src/Listeners/RecordRedirectForChangedPageUrl.php",
+            "src/Actions/RecordChangedUrlRedirectAction.php",
+            "src/Providers/UrlManagerServiceProvider.php"
+        ]
+    },
+    {
+        "claim": "Moving a parent page adds one for the pages beneath it",
+        "evidence": [
+            "src/Actions/RecordChangedUrlRedirectAction.php",
+            "config/capell-url-manager.php"
+        ]
+    },
+    {
+        "claim": "Automatic rules follow the page's own site, and a CSV file can name a site per rule",
+        "evidence": [
+            "src/Listeners/RecordRedirectForChangedPageUrl.php",
+            "src/Actions/BuildRedirectImportPlanAction.php",
+            "src/Actions/BuildRedirectRulesCsvTemplateAction.php"
+        ]
+    },
+    {
+        "claim": "A rule you add in the form applies across all your sites",
+        "evidence": [
+            "src/Filament/Pages/Schemas/RedirectRuleForm.php",
+            "src/Filament/Pages/Tables/RedirectRulesTable.php"
+        ]
+    },
+    {
+        "claim": "Anyone who can see Redirects sees every rule for every site and can export them",
+        "evidence": [
+            "src/Filament/Pages/Tables/RedirectRulesTable.php",
+            "src/Filament/Pages/RedirectRulesPage.php",
+            "src/Enums/UrlManagerPermission.php"
+        ]
+    },
+    {
+        "claim": "Broken links lists addresses visitors reached that did not exist",
+        "evidence": [
+            "src/Filament/Pages/NotFoundOpportunitiesPage.php",
+            "src/Http/Middleware/RecordNotFoundOpportunityMiddleware.php",
+            "src/Actions/RecordNotFoundOpportunityAction.php"
+        ]
+    },
+    {
+        "claim": "Each shows its hits, the last page that linked to it and when it was last seen, with a button to turn it into a redirect",
+        "evidence": [
+            "src/Filament/Pages/Tables/NotFoundOpportunitiesTable.php",
+            "src/Actions/ConvertNotFoundOpportunityToRedirectAction.php"
+        ]
+    }
+]

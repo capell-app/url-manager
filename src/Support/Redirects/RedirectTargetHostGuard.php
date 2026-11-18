@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Support\Redirects;
 
 use Capell\Core\Models\SiteDomain;
+use Capell\Core\Support\Url\RedirectContext;
+use Capell\Core\Support\Url\RedirectTargetPolicy;
 use Illuminate\Database\QueryException;
 
 /**
@@ -39,41 +41,22 @@ final class RedirectTargetHostGuard
             return true;
         }
 
-        if ($targetUrl !== trim($targetUrl)) {
-            return false;
-        }
-
-        if (str_contains($targetUrl, '\\') || preg_match('/[\x00-\x1F\x7F]/', $targetUrl) === 1) {
+        if ($targetUrl !== trim($targetUrl) || str_contains($targetUrl, '\\')) {
             return false;
         }
 
         if (str_starts_with($targetUrl, '/')) {
-            $decoded = rawurldecode($targetUrl);
+            // Defence in depth: an authority-like prefix hidden behind one percent decode.
+            if (preg_match('/^\/[\/\\\\\x00-\x1F\x7F]/', rawurldecode($targetUrl)) === 1) {
+                return false;
+            }
 
-            return preg_match('/^\/[\/\\\\\x00-\x1F\x7F]/', $decoded) !== 1;
+            return resolve(RedirectTargetPolicy::class)->validate($targetUrl)->allowed();
         }
 
-        $parts = parse_url($targetUrl);
+        $hosts = array_values(array_unique([...self::allowedAbsoluteTargetHosts(), ...self::siteDomainHosts()]));
 
-        if (! is_array($parts)) {
-            return false;
-        }
-
-        $scheme = $parts['scheme'] ?? null;
-        $host = $parts['host'] ?? null;
-
-        if (! is_string($scheme) || ! in_array(strtolower($scheme), ['http', 'https'], true)) {
-            return false;
-        }
-
-        if (! is_string($host) || $host === '' || isset($parts['user']) || isset($parts['pass'])) {
-            return false;
-        }
-
-        $host = strtolower($host);
-
-        return in_array($host, self::allowedAbsoluteTargetHosts(), true)
-            || in_array($host, self::siteDomainHosts(), true);
+        return resolve(RedirectTargetPolicy::class)->validate($targetUrl, RedirectContext::sameHost($hosts, allowRelative: false))->allowed();
     }
 
     /**

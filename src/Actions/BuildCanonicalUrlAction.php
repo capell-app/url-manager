@@ -13,7 +13,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  *
  * @deprecated since the 1.x line; it is removed in the next major release. No
  *             public render reads it: the canonical link a page emits comes from
- *             the frontend head (and SEO Suite when it is installed), so this action
+ *             the frontend head (and SEO Checks when it is installed), so this action
  *             only normalises URLs for callers that invoke it directly. Callers
  *             should normalise with their own policy or read the page's canonical
  *             URL from its page URL record instead.

@@ -7,6 +7,7 @@ namespace Capell\UrlManager\Health;
 use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\Core\Support\TableName;
+use Capell\UrlManager\Actions\CountRedirectRegexRulesBeyondLimitAction;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -51,6 +52,7 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
             $check->storageTablesCheck(),
             $check->actionClassesCheck(),
             $check->providerMetadataCheck(),
+            $check->regexRuleLimitCheck(),
         ]);
     }
 
@@ -68,14 +70,14 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
         $missingTables = $this->missingTables();
 
         return new DoctorCheckResultData(
-            label: 'URL Manager: redirect database tables present',
+            label: 'Redirects: redirect database tables present',
             passed: $missingTables === [],
             message: $missingTables === []
                 ? 'Redirect rules, redirect hits, and not-found opportunity tables are present.'
                 : 'Missing tables: ' . implode(', ', $missingTables) . '.',
             remediation: $missingTables === []
                 ? null
-                : 'Run the Capell migrations to create the URL Manager redirect tables.',
+                : 'Run the Capell migrations to create the redirect tables.',
             id: 'legacy.url.manager.redirect.tables',
         );
     }
@@ -89,10 +91,10 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
 
         if (! is_array($actions) || $actions === []) {
             return new DoctorCheckResultData(
-                label: 'URL Manager: redirect tools available',
+                label: 'Redirects: redirect tools available',
                 passed: false,
-                message: 'URL Manager actions are not declared in capell.json.',
-                remediation: 'Restore the URL Manager actions map in capell.json.',
+                message: 'Redirects actions are not declared in capell.json.',
+                remediation: 'Restore the Redirects actions map in capell.json.',
                 id: 'legacy.url.manager.action.classes',
             );
         }
@@ -100,14 +102,14 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
         $missingActions = $this->missingActionClasses();
 
         return new DoctorCheckResultData(
-            label: 'URL Manager: redirect tools available',
+            label: 'Redirects: redirect tools available',
             passed: $missingActions === [],
             message: $missingActions === []
-                ? 'All manifest-declared URL Manager actions are autoloadable.'
+                ? 'All manifest-declared Redirects actions are autoloadable.'
                 : 'Missing action classes: ' . implode(', ', $missingActions) . '.',
             remediation: $missingActions === []
                 ? null
-                : 'Check capell.json actions and the URL Manager PSR-4 autoload mapping.',
+                : 'Check capell.json actions and the Redirects PSR-4 autoload mapping.',
             id: 'legacy.url.manager.action.classes',
         );
     }
@@ -121,10 +123,10 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
 
         if (! is_array($providers)) {
             return new DoctorCheckResultData(
-                label: 'URL Manager: package metadata available',
+                label: 'Redirects: package metadata available',
                 passed: false,
-                message: 'URL Manager provider metadata is not declared in capell.json.',
-                remediation: 'Restore URL Manager provider entries in capell.json.',
+                message: 'Redirects provider metadata is not declared in capell.json.',
+                remediation: 'Restore Redirects provider entries in capell.json.',
                 id: 'legacy.url.manager.provider.metadata',
             );
         }
@@ -139,7 +141,7 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
         $passed = $missingProviderGroups === [] && $missingProviders === [] && $missingTableMetadata === [];
 
         return new DoctorCheckResultData(
-            label: 'URL Manager: package metadata available',
+            label: 'Redirects: package metadata available',
             passed: $passed,
             message: $passed
                 ? 'Provider classes and required redirect table metadata are declared in capell.json.'
@@ -150,8 +152,46 @@ final class UrlManagerHealthCheck implements ChecksExtensionHealth
                 ]) . '.',
             remediation: $passed
                 ? null
-                : 'Restore URL Manager provider entries and requiredTables in capell.json.',
+                : 'Restore Redirects provider entries and requiredTables in capell.json.',
             id: 'legacy.url.manager.provider.metadata',
+        );
+    }
+
+    /**
+     * Asserts no site and language scope holds more active regex rules than a request checks.
+     */
+    public function regexRuleLimitCheck(): DoctorCheckResultData
+    {
+        $max = CountRedirectRegexRulesBeyondLimitAction::limit();
+
+        try {
+            $overLimit = Schema::hasTable(TableName::resolve('url_manager_redirect_rules'))
+                ? CountRedirectRegexRulesBeyondLimitAction::make()->scopesOverLimit()
+                : [];
+        } catch (Throwable) {
+            $overLimit = [];
+        }
+
+        $passed = $overLimit === [];
+
+        return new DoctorCheckResultData(
+            label: (string) __('capell-url-manager::generic.regex_cap_health_label'),
+            passed: $passed,
+            message: $passed
+                ? (string) __('capell-url-manager::generic.regex_cap_health_ok', ['max' => $max])
+                : (string) __('capell-url-manager::generic.regex_cap_health_over', [
+                    'max' => $max,
+                    'scopes' => implode('; ', array_map(
+                        static fn (array $scope): string => (string) __('capell-url-manager::generic.regex_cap_health_scope', [
+                            'count' => $scope['count'],
+                            'site' => $scope['site_id'] ?? (string) __('capell-url-manager::generic.all_sites'),
+                            'language' => $scope['language_id'] ?? (string) __('capell-url-manager::generic.all_languages'),
+                        ]),
+                        $overLimit,
+                    )),
+                ]),
+            remediation: $passed ? null : (string) __('capell-url-manager::generic.regex_cap_health_remediation'),
+            id: 'url.manager.regex.rule.limit',
         );
     }
 

@@ -49,6 +49,13 @@ final class RecordRedirectHitAction
 
     private function nullableHash(?string $value): ?string
     {
-        return $value === null || $value === '' ? null : hash('sha256', $value);
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        // Keyed, so a leaked table cannot be reversed by hashing candidate addresses or user agents.
+        $key = config('app.key');
+
+        return hash_hmac('sha256', $value, is_string($key) ? $key : '');
     }
 }

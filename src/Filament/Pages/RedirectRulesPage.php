@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Filament\Pages;
 
 use BackedEnum;
+use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\UrlManager\Actions\ApplyRedirectImportPlanAction;
 use Capell\UrlManager\Actions\BuildRedirectImportPayloadDigestAction;
 use Capell\UrlManager\Actions\BuildRedirectImportPlanAction;
@@ -68,9 +69,9 @@ final class RedirectRulesPage extends Page implements HasActions, HasTable
     }
 
     #[Override]
-    public static function getNavigationGroup(): string
+    public static function getNavigationGroup(): NavigationGroupEnum
     {
-        return (string) __('capell-url-manager::generic.navigation_group');
+        return NavigationGroupEnum::Website;
     }
 
     public static function canManageRedirectRules(): bool

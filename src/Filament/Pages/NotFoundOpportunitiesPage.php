@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Filament\Pages;
 
 use BackedEnum;
+use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\UrlManager\Enums\UrlManagerPermission;
 use Capell\UrlManager\Filament\Pages\Tables\NotFoundOpportunitiesTable;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -48,9 +49,9 @@ final class NotFoundOpportunitiesPage extends Page implements HasActions, HasTab
     }
 
     #[Override]
-    public static function getNavigationGroup(): string
+    public static function getNavigationGroup(): NavigationGroupEnum
     {
-        return (string) __('capell-url-manager::generic.navigation_group');
+        return NavigationGroupEnum::Website;
     }
 
     public static function canManageNotFoundOpportunities(): bool

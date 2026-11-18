@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Filament\Pages\Tables;
 
 use BackedEnum;
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\UrlManager\Actions\BindRedirectRulesCsvUploadAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvTemplateAction;
+use Capell\UrlManager\Actions\CountRedirectRegexRulesBeyondLimitAction;
 use Capell\UrlManager\Actions\DeleteRedirectRuleAction;
 use Capell\UrlManager\Actions\ResolveRedirectRulesCsvContentsAction;
 use Capell\UrlManager\Actions\SetRedirectRuleStatusAction;
@@ -43,6 +45,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class RedirectRulesTable
@@ -50,7 +54,9 @@ final class RedirectRulesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->query(fn (): Builder => RedirectRule::query())
+            // Site-scoped editors see and manage only their sites' rules. Rules with no site apply everywhere, so only
+            // users with access to every site see them.
+            ->query(fn (): Builder => SiteAccess::current()->scope(RedirectRule::query()))
             ->emptyStateHeading(__('capell-url-manager::generic.redirects_empty'))
             ->emptyStateDescription(__('capell-url-manager::generic.redirects_empty_description'))
             ->columns([
@@ -110,11 +116,11 @@ final class RedirectRulesTable
                 EditAction::make('edit')
                     ->label(__('capell-url-manager::action.edit_redirect'))
                     ->schema(fn (Schema $schema): Schema => RedirectRuleForm::configure($schema))
-                    ->using(fn (RedirectRule $record, array $data): RedirectRule => UpdateRedirectRuleAction::run($record, self::redirectRuleDataFromFormData([
+                    ->using(fn (RedirectRule $record, array $data): RedirectRule => self::warnWhenRegexLimitReached(UpdateRedirectRuleAction::run($record, self::redirectRuleDataFromFormData([
                         ...$data,
                         'site_id' => $record->site_id,
                         'language_id' => $record->language_id,
-                    ])))
+                    ]))))
                     ->authorize(fn (): bool => self::canManageRedirectRules())
                     ->successNotificationTitle(__('capell-url-manager::action.redirect_updated')),
                 ActionGroup::make([
@@ -136,14 +142,14 @@ final class RedirectRulesTable
                     ->label(__('capell-url-manager::action.create_redirect'))
                     ->model(RedirectRule::class)
                     ->schema(fn (Schema $schema): Schema => RedirectRuleForm::configure($schema))
-                    ->using(fn (array $data): RedirectRule => UpsertRedirectRuleAction::run(self::redirectRuleDataFromFormData($data)))
+                    ->using(fn (array $data): RedirectRule => self::warnWhenRegexLimitReached(UpsertRedirectRuleAction::run(self::assertScopeAllowed(self::redirectRuleDataFromFormData($data)), replaceExisting: false)))
                     ->authorize(fn (): bool => self::canManageRedirectRules())
                     ->successNotificationTitle(__('capell-url-manager::action.redirect_created')),
                 ActionGroup::make([
                     self::importAction(),
                     Action::make('exportRedirectRules')
                         ->label(__('capell-url-manager::action.export_redirects'))
-                        ->authorize(fn (): bool => self::canViewRedirectRules())
+                        ->authorize(fn (): bool => self::canViewRedirectRules() && SiteAccess::current()->isGlobal())
                         ->action(fn (): StreamedResponse => response()->streamDownload(
                             function (): void {
                                 echo BuildRedirectRulesCsvAction::run();
@@ -180,6 +186,8 @@ final class RedirectRulesTable
                 BulkAction::make('deleteRedirectRules')
                     ->label(__('capell-url-manager::action.delete_redirects'))
                     ->requiresConfirmation()
+                    ->modalHeading(__('capell-url-manager::redirect_rule.bulk_delete_modal.heading'))
+                    ->modalDescription(__('capell-url-manager::redirect_rule.bulk_delete_modal.description'))
                     ->authorize(fn (): bool => self::canManageRedirectRules())
                     ->action(function (Collection $records): void {
                         foreach ($records as $record) {
@@ -192,13 +200,50 @@ final class RedirectRulesTable
             ->defaultSort('hit_count', 'desc');
     }
 
+    /**
+     * A rule's scope must be one the editor may manage: a site-less rule applies to every site, so it needs access to all of them.
+     */
+    private static function assertScopeAllowed(RedirectRuleData $data): RedirectRuleData
+    {
+        $access = SiteAccess::current();
+        $allowed = $data->siteId === null ? $access->isGlobal() : $access->canSiteId($data->siteId);
+
+        throw_unless($allowed, ValidationException::withMessages([
+            'site_id' => (string) __('capell-url-manager::validation.redirect_site_not_authorised'),
+        ]));
+
+        return $data;
+    }
+
+    private static function warnWhenRegexLimitReached(RedirectRule $rule): RedirectRule
+    {
+        if ($rule->match_type !== RedirectMatchType::Regex || $rule->status !== RedirectRuleStatus::Active) {
+            return $rule;
+        }
+
+        $counter = CountRedirectRegexRulesBeyondLimitAction::make();
+        $unreachable = $counter->handle($rule->site_id, $rule->language_id);
+
+        if ($unreachable > 0) {
+            Notification::make()
+                ->warning()
+                ->title((string) __('capell-url-manager::generic.regex_cap_warning', [
+                    'count' => $counter->poolSize($rule->site_id, $rule->language_id),
+                    'max' => CountRedirectRegexRulesBeyondLimitAction::limit(),
+                ]))
+                ->send();
+        }
+
+        return $rule;
+    }
+
     private static function statusAction(string $name, string $label, RedirectRuleStatus $status): Action
     {
         return Action::make($name)
             ->label($label)
             ->authorize(fn (): bool => self::canManageRedirectRules())
             ->visible(fn (RedirectRule $record): bool => $record->status !== $status)
-            ->action(fn (RedirectRule $record): int => SetRedirectRuleStatusAction::run($record, $status));
+            ->action(fn (RedirectRule $record): int => self::applyStatus($record, $status));
     }
 
     private static function bulkStatusAction(string $name, string $label, RedirectRuleStatus $status): BulkAction
@@ -207,14 +252,32 @@ final class RedirectRulesTable
             ->label($label)
             ->requiresConfirmation()
             ->authorize(fn (): bool => self::canManageRedirectRules())
-            ->action(fn (Collection $records): int => SetRedirectRuleStatusAction::run($records, $status));
+            ->action(fn (Collection $records): int => self::applyStatus($records, $status));
+    }
+
+    /**
+     * @param  RedirectRule|Collection<int, RedirectRule>  $records
+     */
+    private static function applyStatus(RedirectRule|Collection $records, RedirectRuleStatus $status): int
+    {
+        try {
+            return SetRedirectRuleStatusAction::run($records, $status);
+        } catch (InvalidArgumentException $exception) {
+            Notification::make()
+                ->danger()
+                ->title(__('capell-url-manager::action.redirect_status_refused'))
+                ->body($exception->getMessage())
+                ->send();
+
+            return 0;
+        }
     }
 
     private static function importAction(): Action
     {
         return Action::make('importRedirectRules')
             ->label(__('capell-url-manager::action.import_redirects'))
-            ->authorize(fn (): bool => self::canManageRedirectRules())
+            ->authorize(fn (): bool => self::canManageRedirectRules() && SiteAccess::current()->isGlobal())
             ->beforeFormFilled(function (RedirectRulesPage $livewire): void {
                 $livewire->redirectImportReview = null;
             })

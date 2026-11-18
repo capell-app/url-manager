@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Admin\Filament\Actions\Page\DeletePageAction;
 use Capell\Admin\Support\CapellAdminManager;
 use Capell\Admin\Support\Extensions\ExtensionPageRegistry;
 use Capell\Core\Contracts\RedirectResolver;
@@ -37,9 +38,11 @@ use Capell\UrlManager\Http\Middleware\ServeGoneRedirectRuleMiddleware;
 use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
+use Capell\UrlManager\Support\DeletePageRedirectDialog;
 use Capell\UrlManager\Support\Redirects\UrlManagerRedirectResolver;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Forms\Components\Field;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -268,6 +271,7 @@ it('configures the redirect rules table with import export and lifecycle actions
 });
 
 it('uses filter-safe empty-state copy when a status filter excludes an existing redirect', function (): void {
+    test()->actingAs(urlManagerActor());
     $active = UpsertRedirectRuleAction::run(new RedirectRuleData(
         sourceUrl: '/legacy',
         targetUrl: '/current',
@@ -294,6 +298,7 @@ it('uses filter-safe empty-state copy when a status filter excludes an existing 
 });
 
 it('normalizes redirect rule form state into typed data for table actions', function (): void {
+    test()->actingAs(urlManagerActor());
     $site = Site::withoutEvents(fn (): Site => Site::factory()->create());
     $table = RedirectRulesTable::configure(AdminSurfaceAssertions::table());
     $create = collect($table->getHeaderActions())->first(fn (mixed $action): bool => $action instanceof CreateAction);
@@ -356,7 +361,7 @@ it('configures the not found opportunities table with conversion and triage acti
         ->and(urlManagerTableActionNames($table->getRecordActions()))
         ->toBe(['convert_to_redirect', 'ignoreOpportunity', 'reopenOpportunity'])
         ->and(urlManagerTableActionNames($table->getHeaderActions()))
-        ->toBe(['importSeoSuiteBrokenLinks'])
+        ->toBe(['importSeoSuiteBrokenLinks', 'suggestTargets'])
         ->and(urlManagerTableActionNames($table->getToolbarActions()))
         ->toBe(['ignoreOpportunities', 'reopenOpportunities'])
         ->and($table->getDefaultSort($query, 'desc'))
@@ -365,7 +370,7 @@ it('configures the not found opportunities table with conversion and triage acti
         ->toBe('desc');
 });
 
-it('offers the SEO Suite broken-link import only when SEO Suite data exists and only to managers', function (): void {
+it('offers the SEO Checks broken-link import only when SEO Checks data exists and only to managers', function (): void {
     Schema::dropIfExists('broken_links');
     $headerAction = static function (): Action {
         $table = NotFoundOpportunitiesPage::table(Table::make(resolve(NotFoundOpportunitiesPage::class)));
@@ -390,7 +395,7 @@ it('offers the SEO Suite broken-link import only when SEO Suite data exists and 
         static fn (?object $user = null): bool => true,
     );
 
-    // A manager does not see it until SEO Suite has broken-link data.
+    // A manager does not see it until SEO Checks has broken-link data.
     expect($headerAction()->isAuthorized())->toBeTrue()
         ->and($headerAction()->isVisible())->toBeFalse();
 
@@ -529,7 +534,7 @@ it('registers frontend not-found capture middleware through the installed packag
     $frontendResolvePosition = array_search('frontend.resolve', $middleware, true);
 
     if (! is_int($recordNotFoundPosition) || ! is_int($serveGonePosition) || ! is_int($frontendResolvePosition)) {
-        throw new RuntimeException('Expected URL Manager and frontend middleware registrations.');
+        throw new RuntimeException('Expected Redirects and frontend middleware registrations.');
     }
 
     expect($recordNotFoundPosition)
@@ -577,3 +582,38 @@ function urlManagerTableActionNames(array $actions): array
         ->values()
         ->all();
 }
+
+it('shows a site-scoped editor only the redirect rules of their own sites and never the all-sites rules', function (): void {
+    $own = Site::withoutEvents(fn (): Site => Site::factory()->create());
+    $other = Site::withoutEvents(fn (): Site => Site::factory()->create());
+    $ownId = $own->getKey();
+    $otherId = $other->getKey();
+    throw_unless(is_int($ownId) && is_int($otherId), RuntimeException::class);
+    $ownRule = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/own', targetUrl: '/a', siteId: $ownId));
+    $otherRule = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/other', targetUrl: '/b', siteId: $otherId));
+    $globalRule = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/global', targetUrl: '/c'));
+    $query = static function (): array {
+        $tableQuery = RedirectRulesPage::table(Table::make(resolve(RedirectRulesPage::class)))->getQuery();
+
+        return $tableQuery instanceof Builder ? $tableQuery->pluck('id')->all() : [];
+    };
+
+    test()->actingAs(urlManagerActor([$ownId]));
+    $scoped = $query();
+
+    test()->actingAs(urlManagerActor());
+    $everything = $query();
+
+    expect($scoped)->toBe([$ownRule->getKey()])
+        ->and($everything)->toContain($ownRule->getKey(), $otherRule->getKey(), $globalRule->getKey());
+});
+
+it('asks where visitors of a deleted page should go in the page delete dialog', function (): void {
+    $action = DeletePageAction::make('delete');
+    DeletePageRedirectDialog::configure($action);
+
+    $schema = $action->getSchema(Filament\Schemas\Schema::make(resolve(RedirectRulesPage::class)));
+    $names = collect($schema?->getComponents() ?? [])->map(fn (mixed $component): ?string => $component instanceof Field ? $component->getName() : null)->all();
+
+    expect($names)->toBe(['redirect_target']);
+});

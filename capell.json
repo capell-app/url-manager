@@ -2,11 +2,11 @@
     "manifest-version": 3,
     "name": "capell-app/url-manager",
     "slug": "url-manager",
-    "displayName": "URL Manager",
+    "displayName": "Redirects",
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
-    "description": "Preserve useful links with redirect rules, changed-URL handling and gone responses. Review redirect hits and not-found opportunities, then turn observed misses into managed rules.",
+    "description": "Send old web addresses to the right page with exact, prefix and pattern rules, automatic redirects when addresses change, and a list of broken links.",
     "product": {
         "group": "Capell Search & SEO",
         "tier": "premium",
@@ -89,7 +89,8 @@
                 "2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table",
                 "2026_10_21_120100_reduce_stored_redirect_hit_referrers",
                 "2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table",
-                "2026_11_04_120000_bound_url_manager_not_found_opportunities"
+                "2026_11_04_120000_bound_url_manager_not_found_opportunities",
+                "2026_11_14_120000_add_source_hash_lookup_index_to_url_manager_redirect_rules_table"
             ]
         }
     ],
@@ -126,6 +127,8 @@
         "pruneRedirectHits": "Capell\\UrlManager\\Actions\\PruneRedirectHitsAction",
         "pruneNotFoundOpportunities": "Capell\\UrlManager\\Actions\\PruneNotFoundOpportunitiesAction",
         "recordChangedUrlRedirect": "Capell\\UrlManager\\Actions\\RecordChangedUrlRedirectAction",
+        "recordDeletedPageRedirect": "Capell\\UrlManager\\Actions\\RecordDeletedPageRedirectAction",
+        "resolveNearestPublishedAncestorUrl": "Capell\\UrlManager\\Actions\\ResolveNearestPublishedAncestorUrlAction",
         "recordNotFoundOpportunity": "Capell\\UrlManager\\Actions\\RecordNotFoundOpportunityAction",
         "recordRedirectHit": "Capell\\UrlManager\\Actions\\RecordRedirectHitAction",
         "retryRedirectImportCacheInvalidation": "Capell\\UrlManager\\Actions\\RetryRedirectImportCacheInvalidationAction",
@@ -188,7 +191,7 @@
     "performance": {
         "frontendRenderBudgetMs": 0,
         "adminQueryBudget": 40,
-        "cacheTags": ["url-manager"],
+        "cacheTags": [],
         "cacheSafety": {
             "cacheable": false,
             "variesBy": [],
@@ -213,7 +216,7 @@
     "healthChecks": [
         {
             "key": "url-manager.package-health",
-            "label": "URL Manager redirect tables, actions, and provider metadata are discoverable.",
+            "label": "Redirect tables, actions, and provider metadata are discoverable.",
             "class": "Capell\\UrlManager\\Health\\UrlManagerHealthCheck",
             "severity": "critical",
             "surface": "admin"
@@ -226,60 +229,75 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "Stop losing traffic to broken links: manage redirects, auto-preserve moved page URLs, and turn repeated 404s into recovered SEO.",
-        "description": "URL Manager keeps your site's link equity intact when pages move or get renamed. It auto-creates redirects when a page URL changes, resolves exact, prefix, and regex rules on the live request, and tracks hit counts so you can see which redirects matter. Repeated 404s and SEO Suite broken-link findings surface as one-click redirect opportunities, with CSV import/export for bulk migrations. Built for editors and SEO teams who need redirect hygiene without touching server config.",
-        "problem": "When we move a page, old links can send our visitors to a missing address.",
-        "outcome": "Our site has managed responses for moved and removed URLs.",
+        "summary": "Manage redirect rules by hand or CSV, get automatic redirects when a page address changes, and turn broken links into redirects.",
+        "description": "Keep old links working. Create redirect rules one at a time or from a CSV file, choose permanent, temporary or gone, and see how often each rule is used. A rule is added when a page's address changes, and a Broken links list shows missing addresses with hits and last referrers, ready to convert into rules.",
+        "problem": "Old links lead visitors to a not found message after pages move.",
+        "outcome": "Old addresses reach the right page and missed addresses are listed.",
         "faq": [
             {
-                "question": "What happens when a page URL changes?",
-                "answer": "URL Manager can preserve changed URLs with redirect rules."
+                "question": "What happens when I change a page's address?",
+                "answer": "Capell adds a redirect from the old address to the new one. Moving a parent page adds redirects for the pages beneath it."
             },
             {
-                "question": "Can we review paths visitors could not find?",
-                "answer": "Admins can review not-found paths and convert observed misses into managed rules."
+                "question": "Can I add redirects in bulk?",
+                "answer": "Yes. Upload a CSV file and read the preview of what will be added or replaced. If any row has a problem, such as two rules competing for the same address, the whole import waits until you fix it."
             },
             {
-                "question": "How are removed URLs handled?",
-                "answer": "Administrators can manage gone rules that serve gone responses."
+                "question": "Can a redirect take over a page that already exists?",
+                "answer": "No. When a page already exists at an address, the page still loads and a rule for that address does not replace it."
+            },
+            {
+                "question": "How do I find addresses visitors reached that did not exist?",
+                "answer": "Broken links lists them, with the number of hits, the last page that linked to each one and when it was last seen. A button turns any of them into a redirect."
+            },
+            {
+                "question": "Who can see the redirect rules?",
+                "answer": "Anyone who can open Redirects sees every rule for every site and can export them, so give that permission only to people who look after all your sites."
             }
         ],
         "screenshots": [
             {
                 "path": "docs/screenshots/installed-rule-created.png",
-                "alt": "A redirect rule created through the installed URL Manager Filament admin",
-                "caption": "Create and manage a permanent redirect without touching server configuration."
+                "alt": "Edit redirect rule dialog with a source address, a Permanent move outcome and a target address over the Redirects list",
+                "caption": "Each redirect has a source address, an outcome and a target, set in one short form."
             },
             {
                 "path": "docs/screenshots/installed-csv-preview.png",
-                "alt": "URL Manager installed CSV import preview reporting three valid rows",
-                "caption": "Preview bulk redirect migrations before committing any changes."
+                "alt": "Import redirects dialog on its Review and resolve step, listing three rows with their targets and response codes",
+                "caption": "The import shows what it will add before anything is saved."
             },
             {
                 "path": "docs/screenshots/installed-csv-import.png",
-                "alt": "Exact 301, prefix 308, and 410 rules imported through URL Manager",
-                "caption": "Apply reviewed redirect maps in bulk with exact, prefix, and Gone outcomes."
+                "alt": "Redirects list with a message saying three redirects were imported, one Gone rule and two permanent moves",
+                "caption": "After an import the new rules appear in the list with their outcome and visit count."
             },
             {
                 "path": "docs/screenshots/installed-conflict-rejected.png",
-                "alt": "URL Manager warning that rejects a competing CSV redirect rule",
-                "caption": "Catch competing mappings before they become redirect conflicts."
+                "alt": "Import redirects dialog warning that row 2 competes with row 1 for the same source address",
+                "caption": "Conflicting rows are flagged, and the import waits until they are fixed."
             },
             {
                 "path": "docs/screenshots/installed-404-converted.png",
-                "alt": "A recurring 404 opportunity converted to a managed redirect",
-                "caption": "Turn recurring missing URLs into managed redirects from the 404 queue."
+                "alt": "404 opportunities page filtered to one address, with a suggested target, a Converted status, one hit and a last seen time",
+                "caption": "Missing addresses can be turned into redirects, and the list marks the ones already done."
             },
             {
                 "path": "docs/screenshots/installed-active-rule-health.png",
-                "alt": "Active URL Manager rules with response codes, match types, statuses, and hit counts",
-                "caption": "Review redirect health and traffic across active 301, 308, and 410 rules."
+                "alt": "Redirects list filtered to three rules, with Gone and Permanent move outcomes, Exact and Prefix match types and hit counts",
+                "caption": "Each rule shows how it matches, what it does and when visitors last used it."
             }
         ],
         "categories": ["seo", "admin", "redirects"],
         "credits": []
     },
     "contributionTraceability": {
-        "deferredContributions": []
+        "deferredContributions": [],
+        "contributions": [
+            {
+                "type": "admin-action-extender",
+                "key": "navigation-replacement:Capell\\Admin\\Filament\\Resources\\Redirects\\RedirectResource",
+                "providerBucket": "runtime"
+            }
+        ]
     }
 }
