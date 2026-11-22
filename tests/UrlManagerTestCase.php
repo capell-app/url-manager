@@ -13,6 +13,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
@@ -30,6 +31,19 @@ class UrlManagerTestCase extends TestCase
     use IsolatesTestbenchPaths;
 
     private static ?string $databasePath = null;
+
+    #[Override]
+    public static function tearDownAfterClass(): void
+    {
+        try {
+            parent::tearDownAfterClass();
+        } finally {
+            // DatabaseTruncation marks the process-wide state migrated for this file-backed database.
+            // A later in-memory RefreshDatabase class would then skip migrate:fresh and migrate inside
+            // its test transaction, where SQLite ignores the foreign-key pragma Laravel's rebuilds need.
+            RefreshDatabaseState::$migrated = false;
+        }
+    }
 
     /** @return array<class-string, class-string> */
     #[Override]

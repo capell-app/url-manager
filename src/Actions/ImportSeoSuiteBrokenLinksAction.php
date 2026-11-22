@@ -6,6 +6,7 @@ namespace Capell\UrlManager\Actions;
 
 use Capell\Core\Actions\SiteDomains\ResolveSiteDomainAction;
 use Capell\Core\Data\SiteDomains\SiteRequestTargetData;
+use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\Site;
 use Capell\Core\Support\Permissions\SiteAccess;
@@ -45,15 +46,17 @@ final class ImportSeoSuiteBrokenLinksAction
     use AsFake;
     use AsObject;
 
-    private const string BROKEN_LINK_MODEL = 'Capell\\SeoSuite\\Models\\BrokenLink';
-
     public static function isAvailable(): bool
     {
-        return class_exists(self::BROKEN_LINK_MODEL) && Schema::hasTable(TableName::resolve('broken_links'));
+        return CapellCore::isPackageAvailable('capell-app/seo-suite') && Schema::hasTable(TableName::resolve('broken_links'));
     }
 
     public function handle(SiteAccess $access, ?int $siteId = null, ?int $languageId = null, int $batchSize = 500): SeoSuiteBrokenLinkImportResultData
     {
+        if (! CapellCore::isPackageAvailable('capell-app/seo-suite')) {
+            return new SeoSuiteBrokenLinkImportResultData(created: 0, alreadyTracked: 0, capacityReached: false, skippedInvalid: 0, skippedOtherSite: 0);
+        }
+
         if (! self::isAvailable()) {
             return new SeoSuiteBrokenLinkImportResultData(created: 0, alreadyTracked: 0, capacityReached: false, skippedInvalid: 0, skippedOtherSite: 0);
         }
@@ -65,7 +68,7 @@ final class ImportSeoSuiteBrokenLinksAction
         );
 
         /** @var class-string<Model> $modelClass */
-        $modelClass = self::BROKEN_LINK_MODEL;
+        $modelClass = 'Capell\\SeoSuite\\Models\\BrokenLink';
         $brokenLinkTable = (new $modelClass)->getTable();
         $pageTable = (new Page)->getTable();
         $sites = Site::query()->excludingPreview()->with('siteDomains')->get();

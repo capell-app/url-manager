@@ -10,9 +10,9 @@ Changing a page's web address adds a rule from the old address to the new one. M
 
 Broken links lists addresses visitors reached that did not exist. Each shows its hits, the last page that linked to it and when it was last seen, with a button to turn it into a redirect.
 
-- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/url-manager).
-- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/url-manager).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`.
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/url-manager).
+- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/url-manager).
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.79`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`.
 - **Install:** `composer require capell-app/url-manager`.
 
 ## Quick Start
@@ -31,7 +31,7 @@ Redirect resolution, changed-URL handling, and opportunity conversion live in fo
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.79`.
 - Run migrations before opening package resources or public routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `url-manager:prune-hits (daily; package registered)`.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.

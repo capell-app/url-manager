@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'import_file_too_large' => 'Die Datei für den Weiterleitungsimport darf nicht größer als :max KB sein.',
+    'redirect_already_exists' => 'Für diese URL, diese Website und diese Sprache besteht bereits eine Weiterleitung. Bearbeiten Sie die vorhandene Weiterleitung, um das Ziel zu ändern.',
+    'url_empty' => 'Die URL darf nicht leer sein.',
+    'path_must_start_with_slash' => 'Verwaltete URL-Pfade müssen mit einem Schrägstrich beginnen.',
+    'self_redirect' => 'Eine Weiterleitung darf nicht auf sich selbst verweisen.',
+    'status_code_invalid' => 'Der Statuscode der Weiterleitung muss einer der konfigurierten zulässigen Weiterleitungscodes sein.',
+    'regex_required' => 'Quellen für Regex-Weiterleitungen dürfen nicht leer sein.',
+    'regex_invalid' => 'Quellen für Regex-Weiterleitungen müssen gültige reguläre PHP-Ausdrücke sein.',
+    'regex_too_long' => 'Quellen für Regex-Weiterleitungen dürfen nicht länger als :max Zeichen sein.',
+    'absolute_target_host_not_allowed' => 'Absolute Weiterleitungsziele auf :host sind nicht zulässig.',
+    'redirect_loop' => 'Diese Weiterleitung würde eine Weiterleitungsschleife oder einen Zyklus in der Weiterleitungskette erzeugen.',
+    'not_found_opportunity_missing' => 'Die 404-Gelegenheit wurde nicht gefunden.',
+    'not_found_opportunity_target_required' => 'Zum Umwandeln einer 404-Gelegenheit ist eine Ziel-URL erforderlich.',
+    'csv_row_error' => 'Zeile :row: :message',
+    'csv_required_field' => 'Das Feld :field ist erforderlich.',
+    'csv_field_invalid' => 'Das Feld :field enthält einen ungültigen Wert.',
+    'csv_temp_stream_failed' => 'Ein temporärer CSV-Stream konnte nicht geöffnet werden.',
+    'import_source_value_invalid' => 'Quellwerte für den Weiterleitungsimport müssen Zeichenfolgen, Zahlen, boolesche Werte oder null sein.',
+    'import_duplicate_rule' => 'Diese Regel dupliziert Zeile :row.',
+    'import_competing_rule' => 'Diese Regel konkurriert mit Zeile :row um dieselbe Weiterleitungsquelle und denselben Geltungsbereich.',
+    'import_source_digest_mismatch' => 'Die Quelle des Weiterleitungsimports hat sich geändert, nachdem der Plan erstellt wurde.',
+    'import_plan_digest_mismatch' => 'Der Plan für den Weiterleitungsimport wurde nach der Validierung geändert.',
+    'import_plan_invalid' => 'Der Plan für den Weiterleitungsimport enthält Validierungsfehler.',
+    'import_plan_stale' => 'Die Weiterleitungsregeln haben sich geändert, nachdem der Importplan erstellt wurde. Erstellen Sie einen neuen Plan, bevor Sie ihn anwenden.',
+    'redirect_graph_ambient_transaction' => 'Weiterleitungsregeln können nicht innerhalb einer bestehenden Datenbanktransaktion geändert werden.',
+    'import_scope_not_found' => 'Die ID :id des Geltungsbereichs :field muss einen vorhandenen Datensatz bezeichnen.',
+    'import_review_required' => 'Prüfen Sie eine nicht leere CSV-Datei und beheben Sie jede Zeile, die Aufmerksamkeit erfordert, bevor Sie den Import anwenden.',
+    'redirect_site_not_authorised' => 'Sie können nur Weiterleitungen für Websites verwalten, denen Sie zugewiesen sind. Für eine Weiterleitung, die für alle Websites gilt, benötigen Sie Zugriff auf alle Websites.',
+    'site_not_authorised' => 'Sie können nur 404-Gelegenheiten für Websites verwalten, denen Sie zugewiesen sind. Bitten Sie eine Administratorin oder einen Administrator um Zugriff auf diese Website.',
+];

@@ -122,7 +122,7 @@ it('uses authentic installed-app evidence while keeping documentation fixtures s
         ->and($screenshots)->toHaveCount($requiredEntries->count())
         ->and($screenshotContract['package'] ?? null)->toBe('url-manager')
         ->and($screenshotContract['composerName'] ?? null)->toBe('capell-app/url-manager')
-        ->and($screenshotContract['generatedFor'] ?? null)->toBe('deployment-screenshot-runner')
+        ->and($screenshotContract['generatedFor'] ?? null)->toBe('shared-capell-screenshot-runner')
         ->and($screenshotContract['requiresInstalledPackage'] ?? null)->toBeTrue()
         ->and($screenshotContract['outputDirectory'] ?? null)->toBe('packages/url-manager/docs/screenshots')
         ->and($screenshotContract['requiredEvidencePolicy'] ?? null)->toBe('distinct-required-surfaces')

@@ -1,7 +1,8 @@
 {
     "package": "url-manager",
     "composerName": "capell-app/url-manager",
-    "generatedFor": "deployment-screenshot-runner",
+    "generatedFor": "shared-capell-screenshot-runner",
+    "provenancePolicy": "runner-only-v1",
     "requiresInstalledPackage": true,
     "requiredEvidencePolicy": "distinct-required-surfaces",
     "auditStatus": "authentic-installed-app-captured",

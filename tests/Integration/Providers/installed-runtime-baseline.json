@@ -4,8 +4,8 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "origin/main",
-                "commit": "00d1eb1fc3c219a3da873730490d48a03f46526f",
+                "ref": "HEAD",
+                "commit": "6191a1c9756a59a9efc540eed44d79e12df37c3d",
                 "providers": {
                     "Providers/MigrationMetadataServiceProvider.php": "cea63d7efde11aba26a3cc1f5f2dc4e1cf9c28caa83f412e36e84618e4fee5ba",
                     "Providers/UrlManagerServiceProvider.php": "56750c735aa1caef631b0aae5b65b89138491e7806fa4e9bb6546a735b93adb0"
