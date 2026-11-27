@@ -6,6 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
+    "launchStatus": "preview",
     "description": "Send old web addresses to the right page with exact, prefix and pattern rules, automatic redirects when addresses change, and a list of broken links.",
     "product": {
         "group": "Capell Search & SEO",
