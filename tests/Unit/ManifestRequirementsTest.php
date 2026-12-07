@@ -38,11 +38,13 @@ it('declares Redirects owned models and protected tables', function (): void {
         ->and(data_get($manifest, 'providers.admin'))->toContain(UrlManagerServiceProvider::class)
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'admin-page',
+            'label' => 'Redirects',
             'class' => RedirectRulesPageContribution::class,
             'pageClass' => RedirectRulesPage::class,
         ])
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'admin-page',
+            'label' => 'Broken links',
             'class' => NotFoundOpportunitiesPageContribution::class,
             'pageClass' => NotFoundOpportunitiesPage::class,
         ])

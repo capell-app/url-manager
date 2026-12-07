@@ -37,11 +37,13 @@
     "contributes": [
         {
             "type": "admin-page",
+            "label": "Redirects",
             "class": "Capell\\UrlManager\\Manifest\\RedirectRulesPageContribution",
             "pageClass": "Capell\\UrlManager\\Filament\\Pages\\RedirectRulesPage"
         },
         {
             "type": "admin-page",
+            "label": "Broken links",
             "class": "Capell\\UrlManager\\Manifest\\NotFoundOpportunitiesPageContribution",
             "pageClass": "Capell\\UrlManager\\Filament\\Pages\\NotFoundOpportunitiesPage"
         },
@@ -95,6 +97,9 @@
             ]
         }
     ],
+    "uninstall": {
+        "dataBehaviour": "keeps"
+    },
     "database": {
         "migrations": true,
         "settings": false,
