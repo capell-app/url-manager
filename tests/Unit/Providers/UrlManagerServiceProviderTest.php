@@ -43,7 +43,7 @@ it('keeps frontend recovery middleware out of uninstalled runtimes', function (b
     app()->register(UrlManagerServiceProvider::class, force: true);
 
     expect(resolve(FrontendRouteMiddlewareRegistry::class)->all())
-        ->not->toContain(RecordNotFoundOpportunityMiddleware::class, ServeGoneRedirectRuleMiddleware::class);
+        ->not->toContain(RecordNotFoundOpportunityMiddleware::class)->not->toContain(ServeGoneRedirectRuleMiddleware::class);
 })->with([false, true]);
 
 it('registers installed frontend recovery middleware before page resolution', function (bool $alreadyResolved): void {

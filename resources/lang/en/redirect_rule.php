@@ -12,5 +12,5 @@ return [
         'description' => 'This permanently removes the redirect rule. Requests to the old URL will continue through the remaining routing and redirect rules and may return a 404 page. This cannot be undone.',
     ],
     'deleted_page_redirect_target' => 'Redirect visitors to',
-    'deleted_page_redirect_target_help' => 'Visitors to the deleted page go here. Leave empty and the address answers 410 Gone, which tells search engines the page was removed on purpose.',
+    'deleted_page_redirect_target_help' => 'Where visitors to the deleted page go. If empty, it returns 410 Gone, telling search engines the removal is deliberate.',
 ];

@@ -44,7 +44,6 @@ use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Field;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Schema\Blueprint;
@@ -268,33 +267,6 @@ it('configures the redirect rules table with import export and lifecycle actions
         ->toBe('hit_count')
         ->and($table->getDefaultSortDirection())
         ->toBe('desc');
-});
-
-it('uses filter-safe empty-state copy when a status filter excludes an existing redirect', function (): void {
-    test()->actingAs(urlManagerActor());
-    $active = UpsertRedirectRuleAction::run(new RedirectRuleData(
-        sourceUrl: '/legacy',
-        targetUrl: '/current',
-        statusCode: 301,
-        status: RedirectRuleStatus::Active,
-    ));
-    $table = RedirectRulesPage::table(Table::make(resolve(RedirectRulesPage::class)));
-    $tableQuery = $table->getQuery();
-    $statusFilter = $table->getFilters()['status'] ?? null;
-
-    if (! $tableQuery instanceof Builder || ! $statusFilter instanceof SelectFilter) {
-        throw new RuntimeException('Expected the redirect-rules table query and status filter.');
-    }
-
-    $visibleIds = (clone $tableQuery)->pluck('id')->all();
-    $filteredQuery = $statusFilter->apply($tableQuery, ['value' => RedirectRuleStatus::Inactive->value]);
-
-    expect($visibleIds)->toContain($active->getKey())
-        ->and($filteredQuery->pluck('id')->all())->toBe([])
-        ->and(RedirectRule::query()->count())->toBe(1)
-        ->and($table->getEmptyStateHeading())->toBe('No redirect rules found')
-        ->and($table->getEmptyStateDescription())
-        ->toBe('No redirect rules match the current selection. Try adjusting your search or filters.');
 });
 
 it('normalizes redirect rule form state into typed data for table actions', function (): void {

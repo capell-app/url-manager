@@ -9,6 +9,8 @@ return [
     'redirects_description' => 'Leiten Sie Besucher zum richtigen Ziel, wenn eine URL verschoben oder entfernt wird.',
     'redirects_empty' => 'Keine Weiterleitungsregeln gefunden',
     'redirects_empty_description' => 'Keine Weiterleitungsregeln entsprechen der aktuellen Auswahl. Passen Sie Ihre Suche oder die Filter an.',
+    'redirects_none' => 'Noch keine Weiterleitungsregeln',
+    'redirects_none_description' => 'Weiterleitungsregeln leiten Besucher von einer alten oder kurzen Adresse auf die richtige Seite. Fügen Sie eine Regel hinzu, wenn sich eine URL ändert.',
     'not_found_opportunities' => 'Defekte Links',
     'not_found_opportunities_description' => 'Adressen, die Besucher aufgerufen haben und die ins Leere führen, einschließlich defekter Links, die von SEO Checks gefunden wurden. Leiten Sie jede davon per Weiterleitung auf die richtige Seite um.',
     'not_found_opportunities_empty' => 'Keine defekten Links gefunden',

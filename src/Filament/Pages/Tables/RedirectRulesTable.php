@@ -40,6 +40,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -57,8 +58,8 @@ final class RedirectRulesTable
             // Site-scoped editors see and manage only their sites' rules. Rules with no site apply everywhere, so only
             // users with access to every site see them.
             ->query(fn (): Builder => SiteAccess::current()->scope(RedirectRule::query()))
-            ->emptyStateHeading(__('capell-url-manager::generic.redirects_empty'))
-            ->emptyStateDescription(__('capell-url-manager::generic.redirects_empty_description'))
+            ->emptyStateHeading(fn (HasTable $livewire): string => $livewire->hasTableSearch() || $livewire->getTable()->isFiltered() ? __('capell-url-manager::generic.redirects_empty') : __('capell-url-manager::generic.redirects_none'))
+            ->emptyStateDescription(fn (HasTable $livewire): string => $livewire->hasTableSearch() || $livewire->getTable()->isFiltered() ? __('capell-url-manager::generic.redirects_empty_description') : __('capell-url-manager::generic.redirects_none_description'))
             ->columns([
                 TextColumn::make('source_url')
                     ->label(__('capell-url-manager::table.route'))

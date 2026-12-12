@@ -32,6 +32,27 @@ final class DeleteModalCopyTest extends AbstractTestCase
         yield 'RedirectRulesTable DeleteAction' => [RedirectRulesPage::class, fn (): Model => RedirectRule::query()->create(['source_url' => '/old-modal', 'source_hash' => hash('sha256', '/old-modal'), 'target_url' => '/new-modal', 'target_hash' => hash('sha256', '/new-modal'), 'match_type' => 'exact', 'status' => 'active']), 'table', 'delete', 'capell-url-manager::redirect_rule.delete_modal', false];
     }
 
+    public function test_it_says_what_redirect_rules_are_for_when_there_are_none_yet(): void
+    {
+        $this->actingAsAdmin();
+
+        Livewire::test(RedirectRulesPage::class)
+            ->assertSee('No redirect rules yet')
+            ->assertDontSee('Try adjusting your search or filters');
+    }
+
+    public function test_it_says_nothing_matches_when_a_status_filter_excludes_an_existing_redirect(): void
+    {
+        $this->actingAsAdmin();
+        $rule = RedirectRule::query()->create(['source_url' => '/legacy', 'source_hash' => hash('sha256', '/legacy'), 'target_url' => '/current', 'target_hash' => hash('sha256', '/current'), 'match_type' => 'exact', 'status' => 'active']);
+
+        Livewire::test(RedirectRulesPage::class)
+            ->assertCanSeeTableRecords([$rule])
+            ->filterTable('status', 'inactive')
+            ->assertCountTableRecords(0)
+            ->assertSee('Nothing matches your search or filters');
+    }
+
     /**
      * @param  class-string<Component>  $page
      * @param  Closure(): Model  $makeRecord
