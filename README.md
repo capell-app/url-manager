@@ -11,7 +11,7 @@ Changing a page's web address adds a rule from the old address to the new one. M
 Broken links lists addresses visitors reached that did not exist. Each shows its hits, the last page that linked to it and when it was last seen, with a button to turn it into a redirect.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/url-manager).
-- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/url-manager).
+- **Licence:** Published under MIT in `composer.json`.
 - **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.87`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`.
 - **Install:** `composer require capell-app/url-manager`.
 

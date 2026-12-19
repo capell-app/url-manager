@@ -51,7 +51,7 @@ final class NotFoundOpportunitiesPage extends Page implements HasActions, HasTab
     #[Override]
     public static function getNavigationGroup(): NavigationGroupEnum
     {
-        return NavigationGroupEnum::Website;
+        return NavigationGroupEnum::Settings;
     }
 
     public static function canManageNotFoundOpportunities(): bool

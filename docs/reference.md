@@ -9,7 +9,7 @@ Developer reference for `capell-app/url-manager`. Start with the [README](../REA
 Redirects is an **Available** Capell package in the **Capell Search & SEO** product group. It ships as `capell-app/url-manager` and extends these surfaces: admin, frontend.
 
 - Status: Available
-- Tier: paid
+- Tier: free
 - Bundle: search-seo
 - Composer package: `capell-app/url-manager`
 - Namespace: `Capell\UrlManager`
@@ -39,6 +39,8 @@ Redirects is an **Available** Capell package in the **Capell Search & SEO** prod
 - `packages/url-manager/database/migrations/2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table.php`
 - `packages/url-manager/database/migrations/2026_11_04_120000_bound_url_manager_not_found_opportunities.php`
 - `packages/url-manager/database/migrations/2026_11_14_120000_add_source_hash_lookup_index_to_url_manager_redirect_rules_table.php`
+- `packages/url-manager/database/migrations/2026_12_12_000001_convert_url_manager_timestamp_columns_to_datetime.php`
+- `packages/url-manager/database/migrations/2026_12_12_000002_rename_url_manager_default_named_keys.php`
 
 ### Models
 
@@ -188,7 +190,7 @@ Redirects is an **Available** Capell package in the **Capell Search & SEO** prod
 - Required tables: `url_manager_redirect_rules`, `url_manager_redirect_hits`, `url_manager_not_found_opportunities`.
 - Models: `NotFoundOpportunity`, `RedirectHit`, `RedirectRule`.
 - Core record references in migrations: `sites via site_id`, `languages via language_id`.
-- Migration files: `2026_05_31_000001_create_url_manager_redirect_rules_table.php`, `2026_05_31_000002_create_url_manager_redirect_hits_table.php`, `2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`, `2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`, `2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`, `2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager.php`, `2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table.php`, `2026_10_21_120100_reduce_stored_redirect_hit_referrers.php`, `2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table.php`, `2026_11_04_120000_bound_url_manager_not_found_opportunities.php`, `2026_11_14_120000_add_source_hash_lookup_index_to_url_manager_redirect_rules_table.php`.
+- Migration files: `2026_05_31_000001_create_url_manager_redirect_rules_table.php`, `2026_05_31_000002_create_url_manager_redirect_hits_table.php`, `2026_05_31_000003_create_url_manager_not_found_opportunities_table.php`, `2026_06_04_000001_add_priority_to_url_manager_redirect_rules_table.php`, `2026_07_30_000001_add_normalized_scope_keys_to_url_manager_redirect_rules_table.php`, `2026_09_29_120000_remove_implicit_timestamp_updates_from_url_manager.php`, `2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table.php`, `2026_10_21_120100_reduce_stored_redirect_hit_referrers.php`, `2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table.php`, `2026_11_04_120000_bound_url_manager_not_found_opportunities.php`, `2026_11_14_120000_add_source_hash_lookup_index_to_url_manager_redirect_rules_table.php`, `2026_12_12_000001_convert_url_manager_timestamp_columns_to_datetime.php`, `2026_12_12_000002_rename_url_manager_default_named_keys.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships and null-on-delete relationships; retention is scheduled through `url-manager:prune-hits` (daily; registered by the package provider).
 

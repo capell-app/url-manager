@@ -71,7 +71,7 @@ final class RedirectRulesPage extends Page implements HasActions, HasTable
     #[Override]
     public static function getNavigationGroup(): NavigationGroupEnum
     {
-        return NavigationGroupEnum::Website;
+        return NavigationGroupEnum::Settings;
     }
 
     public static function canManageRedirectRules(): bool

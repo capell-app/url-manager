@@ -67,6 +67,8 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
                 '2026_11_03_120000_add_last_seen_index_to_url_manager_not_found_opportunities_table',
                 '2026_11_04_120000_bound_url_manager_not_found_opportunities',
                 '2026_11_14_120000_add_source_hash_lookup_index_to_url_manager_redirect_rules_table',
+                '2026_12_12_000001_convert_url_manager_timestamp_columns_to_datetime',
+                '2026_12_12_000002_rename_url_manager_default_named_keys',
             ]);
     }
 

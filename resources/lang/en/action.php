@@ -38,9 +38,9 @@ return [
     'apply_reviewed_import' => 'Apply reviewed import',
     'retry_import_cache' => 'Retry cache refresh',
     'import_broken_links' => 'Import broken links from SEO Checks',
-    'import_broken_links_description' => 'Adds links on your sites that SEO Checks found returning an error as 404 opportunities, so you can redirect them. Links to other websites are skipped, and running the import again does not change hit counts.',
+    'import_broken_links_description' => 'Adds links on your sites that SEO Checks found returning an error as 404 opportunities you can redirect. Links to other websites are skipped, and repeat imports do not change hit counts.',
     'import_broken_links_result' => 'New 404 opportunities added: :created. Broken links already tracked: :tracked. Existing opportunities were left unchanged.',
     'import_broken_links_skipped_invalid' => 'Broken links skipped: :count. Their addresses could not be read as page paths. Check them in SEO Checks.',
     'import_broken_links_skipped_other_site' => 'Links skipped because you do not manage their site: :count. Someone who manages that site can import them.',
-    'import_broken_links_capacity_reached' => 'The 404 opportunity list is full, so some broken links were not imported. Resolve or ignore opportunities, or raise the tracked URL limit, then import again.',
+    'import_broken_links_capacity_reached' => 'The 404 opportunity list is full, so some links were not imported. Resolve or ignore some, or raise the tracked URL limit, then import again.',
 ];

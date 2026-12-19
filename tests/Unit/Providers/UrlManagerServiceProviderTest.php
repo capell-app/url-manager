@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Admin\Filament\Resources\Redirects\RedirectResource;
 use Capell\Admin\Support\CapellAdminManager;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\PackageRegistry\CapellPackageRegistry;
 use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
+use Capell\UrlManager\Filament\Pages\NotFoundOpportunitiesPage;
 use Capell\UrlManager\Filament\Pages\RedirectRulesPage;
 use Capell\UrlManager\Http\Middleware\RecordNotFoundOpportunityMiddleware;
 use Capell\UrlManager\Http\Middleware\ServeGoneRedirectRuleMiddleware;
@@ -77,4 +79,11 @@ it('shows redirect rules in place of the core Redirects sidebar item', function 
 
     expect(resolve(CapellAdminManager::class)->getNavigationReplacements())
         ->toMatchArray([RedirectResource::class => RedirectRulesPage::class]);
+});
+
+it('lists Redirects and 404 opportunities together under Settings in the sidebar', function (): void {
+    expect(RedirectRulesPage::getNavigationGroup())->toBe(NavigationGroupEnum::Settings)
+        ->and(RedirectRulesPage::getNavigationGroup()->sidebarGroup())->toBe(NavigationGroupEnum::Settings)
+        ->and(NotFoundOpportunitiesPage::getNavigationGroup())->toBe(NavigationGroupEnum::Settings)
+        ->and(NotFoundOpportunitiesPage::getNavigationGroup()->sidebarGroup())->toBe(NavigationGroupEnum::Settings);
 });
