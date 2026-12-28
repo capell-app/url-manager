@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 use Capell\Core\Events\PageUrlChanged;
 use Capell\Tests\Support\PackageInstallationTestCase;
+use Capell\UrlManager\Actions\InvalidateRedirectRuleRuntimeCacheAction;
 use Capell\UrlManager\Listeners\RecordRedirectForChangedPageUrl;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
 
-it('registers installed runtime once during in-process installation', function (): void {
-    $surface = static function (Application $app): int {
+it('registers installed runtime once during in-process installation', function (string $event, string $handler): void {
+    $surface = static function (Application $app) use ($event, $handler): int {
         $count = 0;
-        $listeners = $app->make(Dispatcher::class)->getRawListeners()[PageUrlChanged::class] ?? [];
+        $listeners = $app->make(Dispatcher::class)->getRawListeners()[$event] ?? [];
         throw_unless(is_array($listeners), RuntimeException::class);
         foreach ($listeners as $listener) {
-            if (is_array($listener) && ($listener[0] ?? null) === RecordRedirectForChangedPageUrl::class) {
+            if (is_array($listener) && ($listener[0] ?? null) === $handler) {
                 $count++;
             }
         }
@@ -42,4 +43,7 @@ it('registers installed runtime once during in-process installation', function (
             ->and($app->make(Dispatcher::class)->getRawListeners())->toBe($listeners)
             ->and($schedule->events())->toBe($scheduledEvents);
     });
-});
+})->with([
+    'changed address' => [PageUrlChanged::class, RecordRedirectForChangedPageUrl::class],
+    'lost clearing' => ['Capell\Core\Events\StoredCopiesOutdated', InvalidateRedirectRuleRuntimeCacheAction::class],
+]);

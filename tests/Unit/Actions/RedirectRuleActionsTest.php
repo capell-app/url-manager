@@ -100,6 +100,16 @@ it('supports managed 410 gone rules without requiring redirect targets', functio
         ->and($redirectResolution)->toBeNull();
 });
 
+it('keeps the address of a page that is gone as the target, also when the same redirect is imported again', function (): void {
+    UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/hello', targetUrl: '', statusCode: 410));
+
+    $import = static fn (): RedirectRule => UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/2020/hello', targetUrl: '/hello'), replaceExisting: false);
+    $first = $import();
+
+    expect($first->target_url)->toBe('/hello')
+        ->and($import()->getKey())->toBe($first->getKey());
+});
+
 it('uses redirect priority when prefix rules overlap', function (): void {
     UpsertRedirectRuleAction::run(new RedirectRuleData(
         sourceUrl: '/docs',
@@ -545,7 +555,12 @@ it('refuses to replace an existing redirect when asked only to create one', func
         replaceExisting: false,
     ))->toThrow(ValidationException::class);
 
-    expect($existing->refresh()->target_url)->toBe('/first')
+    // One that already leads there is no conflict: it is used as it is.
+    $same = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/taken', targetUrl: '/first', notes: 'Imported again'), replaceExisting: false);
+
+    expect($same->getKey())->toBe($existing->getKey())
+        ->and($existing->refresh()->target_url)->toBe('/first')
+        ->and($existing->notes)->not->toBe('Imported again')
         ->and(RedirectRule::query()->count())->toBe(1);
 
     $replaced = UpsertRedirectRuleAction::run(new RedirectRuleData(sourceUrl: '/taken', targetUrl: '/second'));

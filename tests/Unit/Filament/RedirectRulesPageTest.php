@@ -256,6 +256,8 @@ it('configures the redirect rules table with import export and lifecycle actions
         ->and(urlManagerTableActionNames($table->getHeaderActions()))
         ->toBe([
             'create',
+            // The redirects Core makes when a page moves, which this screen replaces in the menu.
+            'viewMovedPageRedirects',
             'importRedirectRules',
             'exportRedirectRules',
             'downloadRedirectImportTemplate',

@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "8e900d09ca02417db5a639195e70409407dcf51d",
+                "commit": "6e28f3fd40154c5de69fab19264f12732bce6c8c",
                 "providers": {
                     "Providers/MigrationMetadataServiceProvider.php": "cea63d7efde11aba26a3cc1f5f2dc4e1cf9c28caa83f412e36e84618e4fee5ba",
-                    "Providers/UrlManagerServiceProvider.php": "dcc1d7515f35c97db98a75fc9c9568b1d014fdd476f42c3b6f9d3df522f73b67"
+                    "Providers/UrlManagerServiceProvider.php": "0c08f08f40f3b6270daa07d48af165935bb9d650ebed3d8c8c09fb3c20701ea2"
                 },
                 "configure": null
             },
@@ -174,6 +174,12 @@
                             "handle"
                         ]
                     ],
+                    "Capell\\Core\\Events\\StoredCopiesOutdated": [
+                        [
+                            "Capell\\UrlManager\\Actions\\InvalidateRedirectRuleRuntimeCacheAction",
+                            "handle"
+                        ]
+                    ],
                     "eloquent.forceDeleting: Capell\\Core\\Models\\Language": [
                         [
                             "<package>/src/Providers/UrlManagerServiceProvider.php",
@@ -222,6 +228,20 @@
                             ],
                             "entry": [
                                 "Capell\\UrlManager\\Listeners\\RecordRedirectForChangedPageUrl",
+                                "handle"
+                            ]
+                        }
+                    ],
+                    "Capell\\Core\\Events\\StoredCopiesOutdated": [
+                        {
+                            "after": null,
+                            "before": [
+                                "<package:frontend>/src/Support/Bootstrap/FrontendEventBootstrapper.php",
+                                "static Capell\\Frontend\\Support\\Bootstrap\\FrontendEventBootstrapper():mixed",
+                                []
+                            ],
+                            "entry": [
+                                "Capell\\UrlManager\\Actions\\InvalidateRedirectRuleRuntimeCacheAction",
                                 "handle"
                             ]
                         }
@@ -454,10 +474,6 @@
                     "Capell\\Admin\\Support\\CapellAdminManager": {
                         "navigationReplacements": {
                             "Capell\\Admin\\Filament\\Resources\\Redirects\\RedirectResource": "Capell\\UrlManager\\Filament\\Pages\\RedirectRulesPage"
-                        },
-                        "suppressedExtensionPageNavigation": {
-                            "Capell\\UrlManager\\Filament\\Pages\\NotFoundOpportunitiesPage": true,
-                            "Capell\\UrlManager\\Filament\\Pages\\RedirectRulesPage": true
                         }
                     },
                     "Capell\\Admin\\Support\\Extensions\\ExtensionPageRegistry": {

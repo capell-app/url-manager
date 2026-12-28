@@ -14,13 +14,16 @@ use Capell\Tests\AbstractTestCase;
 use Capell\UrlManager\Actions\ReconcileNotFoundOpportunityLanguagesAction;
 use Capell\UrlManager\Actions\RecordNotFoundOpportunityAction;
 use Capell\UrlManager\Data\NotFoundOpportunityData;
+use Capell\UrlManager\Enums\NotFoundOpportunityStatus;
 use Capell\UrlManager\Exceptions\NotFoundOpportunityCapacityReachedException;
 use Capell\UrlManager\Models\NotFoundOpportunity;
+use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Providers\UrlManagerServiceProvider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Livewire\LivewireServiceProvider;
 use Override;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 
 /**
@@ -59,6 +62,50 @@ final class NotFoundScopeIntegrityTest extends AbstractTestCase
 
         expect(NotFoundOpportunity::query()->where('source_url', '/shared-miss')->count())->toBe(1)
             ->and(NotFoundOpportunity::query()->where('source_url', '/shared-miss')->value('hit_count'))->toBe(4);
+    }
+
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function test_a_redirect_that_was_made_for_an_address_is_kept_when_its_language_is_deleted(bool $isOldestRow): void
+    {
+        $site = Site::factory()->create();
+        $language = Language::factory()->create();
+        $siteId = $this->key($site);
+        $rule = RedirectRule::query()->create([
+            'site_id' => $siteId,
+            'source_url' => '/shared-miss',
+            'source_hash' => hash('sha256', '/shared-miss'),
+            'target_url' => '/new-address',
+            'target_hash' => hash('sha256', '/new-address'),
+            'status_code' => 301,
+        ]);
+
+        $oldest = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(sourceUrl: '/shared-miss', siteId: $siteId, languageId: $this->key($language)));
+        $newest = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(sourceUrl: '/shared-miss', siteId: $siteId));
+        $handled = $isOldestRow ? $oldest : $newest;
+        $handled->forceFill(['redirect_rule_id' => $rule->getKey()])->save();
+
+        $language->forceDelete();
+
+        expect(NotFoundOpportunity::query()->pluck('redirect_rule_id')->all())->toBe([$rule->getKey()]);
+    }
+
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function test_an_address_that_somebody_ignored_stays_ignored_when_its_language_is_deleted(bool $isOldestRow): void
+    {
+        $site = Site::factory()->create();
+        $language = Language::factory()->create();
+        $siteId = $this->key($site);
+
+        $oldest = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(sourceUrl: '/shared-miss', siteId: $siteId, languageId: $this->key($language)));
+        $newest = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(sourceUrl: '/shared-miss', siteId: $siteId));
+        $ignored = $isOldestRow ? $oldest : $newest;
+        $ignored->forceFill(['status' => NotFoundOpportunityStatus::Ignored])->save();
+
+        $language->forceDelete();
+
+        expect(NotFoundOpportunity::query()->sole()->status)->toBe(NotFoundOpportunityStatus::Ignored);
     }
 
     public function test_rows_orphaned_by_a_delete_that_bypassed_the_model_are_repaired(): void

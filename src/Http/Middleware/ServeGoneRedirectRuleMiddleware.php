@@ -36,7 +36,11 @@ final class ServeGoneRedirectRuleMiddleware
         );
 
         if ($resolution instanceof RedirectResolutionData && $resolution->statusCode === Response::HTTP_GONE) {
-            return response()->view('capell-url-manager::public.gone', [], Response::HTTP_GONE);
+            // The page's own middleware has put the language of the installation back by now.
+            return new SpeakSiteLanguage()->handle(
+                $request,
+                static fn (): Response => response()->view('capell-url-manager::public.gone', [], Response::HTTP_GONE),
+            );
         }
 
         return $response;

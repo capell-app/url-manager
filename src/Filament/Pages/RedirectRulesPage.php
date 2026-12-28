@@ -16,6 +16,7 @@ use Capell\UrlManager\Data\RedirectImportReceiptData;
 use Capell\UrlManager\Data\RedirectImportSourceData;
 use Capell\UrlManager\Enums\UrlManagerPermission;
 use Capell\UrlManager\Filament\Pages\Tables\RedirectRulesTable;
+use Capell\UrlManager\Support\UrlManagerAbility;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Notifications\Notification;
@@ -24,7 +25,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
@@ -76,11 +76,7 @@ final class RedirectRulesPage extends Page implements HasActions, HasTable
 
     public static function canManageRedirectRules(): bool
     {
-        if (Gate::allows(UrlManagerPermission::ManageRedirectRules->value)) {
-            return true;
-        }
-
-        return auth()->user()?->can(UrlManagerPermission::ManageRedirectRules->value) === true;
+        return UrlManagerAbility::allows(UrlManagerPermission::ManageRedirectRules);
     }
 
     public function reviewImport(string $csv): void
@@ -157,11 +153,7 @@ final class RedirectRulesPage extends Page implements HasActions, HasTable
 
     private static function canViewRedirectRules(): bool
     {
-        if (Gate::allows(UrlManagerPermission::ViewRedirectRulesPage->value)) {
-            return true;
-        }
-
-        if (auth()->user()?->can(UrlManagerPermission::ViewRedirectRulesPage->value) === true) {
+        if (UrlManagerAbility::allows(UrlManagerPermission::ViewRedirectRulesPage)) {
             return true;
         }
 

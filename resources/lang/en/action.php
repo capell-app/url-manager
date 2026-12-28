@@ -43,4 +43,5 @@ return [
     'import_broken_links_skipped_invalid' => 'Broken links skipped: :count. Their addresses could not be read as page paths. Check them in SEO Checks.',
     'import_broken_links_skipped_other_site' => 'Links skipped because you do not manage their site: :count. Someone who manages that site can import them.',
     'import_broken_links_capacity_reached' => 'The 404 opportunity list is full, so some links were not imported. Resolve or ignore some, or raise the tracked URL limit, then import again.',
+    'moved_page_redirects' => 'Redirects from moved pages',
 ];

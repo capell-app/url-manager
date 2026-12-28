@@ -144,6 +144,8 @@ final class PrepareRedirectRuleDataAction
             ->when($ignoredRuleId !== null, fn (Builder $query): Builder => $query->whereKeyNot($ignoredRuleId))
             ->where('status', RedirectRuleStatus::Active->value)
             ->where('match_type', RedirectMatchType::Exact->value)
+            // Gone leads nowhere. The page can come back at that address, so the redirect keeps it.
+            ->where('status_code', '!=', 410)
             ->where('source_hash', $this->hash($sourceUrl))
             ->where(function (Builder $query) use ($data): void {
                 $query->whereNull('site_id')

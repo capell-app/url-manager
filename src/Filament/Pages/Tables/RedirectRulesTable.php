@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Filament\Pages\Tables;
 
 use BackedEnum;
+use Capell\Admin\Filament\Resources\Redirects\RedirectResource;
 use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\UrlManager\Actions\BindRedirectRulesCsvUploadAction;
 use Capell\UrlManager\Actions\BuildRedirectRulesCsvAction;
@@ -25,6 +26,7 @@ use Capell\UrlManager\Enums\UrlManagerPermission;
 use Capell\UrlManager\Filament\Pages\RedirectRulesPage;
 use Capell\UrlManager\Filament\Pages\Schemas\RedirectRuleForm;
 use Capell\UrlManager\Models\RedirectRule;
+use Capell\UrlManager\Support\UrlManagerAbility;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -45,7 +47,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -146,6 +147,12 @@ final class RedirectRulesTable
                     ->using(fn (array $data): RedirectRule => self::warnWhenRegexLimitReached(UpsertRedirectRuleAction::run(self::assertScopeAllowed(self::redirectRuleDataFromFormData($data)), replaceExisting: false)))
                     ->authorize(fn (): bool => self::canManageRedirectRules())
                     ->successNotificationTitle(__('capell-url-manager::action.redirect_created')),
+                // Core keeps the redirects it makes when a page moves on its own screen, which this one replaces in the menu.
+                Action::make('viewMovedPageRedirects')
+                    ->label(__('capell-url-manager::action.moved_page_redirects'))
+                    ->color('gray')
+                    ->visible(fn (): bool => RedirectResource::canAccess())
+                    ->url(fn (): string => RedirectResource::getUrl()),
                 ActionGroup::make([
                     self::importAction(),
                     Action::make('exportRedirectRules')
@@ -457,12 +464,6 @@ final class RedirectRulesTable
 
     private static function userCan(UrlManagerPermission $permission): bool
     {
-        if (Gate::allows($permission->value)) {
-            return true;
-        }
-
-        $user = auth()->user();
-
-        return $user?->can($permission->value) === true;
+        return UrlManagerAbility::allows($permission);
     }
 }

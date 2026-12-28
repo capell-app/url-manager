@@ -202,7 +202,7 @@ $inputs = []; // Supply the arguments required by the action handle() method.
 resolve(\Capell\UrlManager\Actions\UpsertRedirectRuleAction::class)->handle(...$inputs);
 ```
 
-Every page delete fires `PageDeleted`, and `RecordRedirectForDeletedPage` records an answer for each of the page's addresses: a permanent redirect to the target the editor chose, or 410 Gone when no choice was remembered, which is what a delete made in code gets. To send a page you deleted in code somewhere, call the action after the delete: it replaces the 410 rules with redirects. It returns the number of rules recorded, and a failure is reported without undoing the deletion.
+Every page delete fires `PageDeleted`, and `RecordRedirectForDeletedPage` records an answer for each of the page's addresses: a permanent redirect to the target the editor chose, or 410 Gone when no choice was remembered, which is what a delete made in code gets. Without a remembered choice, a rule that already answers the address stays as it is. To send a page you deleted in code somewhere, call the action after the delete: it replaces the 410 rules with redirects. It returns the number of rules recorded, and a failure is reported without undoing the deletion.
 
 <!-- example: action recordDeletedPageRedirect -->
 

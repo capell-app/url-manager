@@ -43,4 +43,5 @@ return [
     'import_broken_links_skipped_invalid' => 'Übersprungene defekte Links: :count. Ihre Adressen konnten nicht als Seitenpfade gelesen werden. Prüfen Sie sie in SEO Checks.',
     'import_broken_links_skipped_other_site' => 'Übersprungene Links, weil Sie deren Website nicht verwalten: :count. Wer diese Website verwaltet, kann sie importieren.',
     'import_broken_links_capacity_reached' => 'Die Liste der 404-Gelegenheiten ist voll, daher wurden einige defekte Links nicht importiert. Beheben oder ignorieren Sie Gelegenheiten oder erhöhen Sie das Limit für erfasste URLs und importieren Sie dann erneut.',
+    'moved_page_redirects' => 'Weiterleitungen verschobener Seiten',
 ];

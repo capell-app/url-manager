@@ -14,6 +14,7 @@ use Capell\UrlManager\Data\SeoSuiteBrokenLinkImportResultData;
 use Capell\UrlManager\Enums\NotFoundOpportunityStatus;
 use Capell\UrlManager\Enums\UrlManagerPermission;
 use Capell\UrlManager\Models\NotFoundOpportunity;
+use Capell\UrlManager\Support\UrlManagerAbility;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
@@ -24,7 +25,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Gate;
 
 final class NotFoundOpportunitiesTable
 {
@@ -197,10 +197,6 @@ final class NotFoundOpportunitiesTable
 
     private static function canManageNotFoundOpportunities(): bool
     {
-        if (Gate::allows(UrlManagerPermission::ManageNotFoundOpportunities->value)) {
-            return true;
-        }
-
-        return auth()->user()?->can(UrlManagerPermission::ManageNotFoundOpportunities->value) === true;
+        return UrlManagerAbility::allows(UrlManagerPermission::ManageNotFoundOpportunities);
     }
 }

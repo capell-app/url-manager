@@ -21,6 +21,7 @@ final readonly class RecordRedirectForDeletedPage
 
         $choice = $this->choices->pull(DeletedPageRedirectChoice::keyFor($event->page));
 
-        RecordDeletedPageRedirectAction::run($event->page, $choice['target'] ?? null, $choice['offered'] ?? null);
+        // Nobody chose for a page deleted in code, such as by undoing an import, so a redirect that is there stays.
+        RecordDeletedPageRedirectAction::run($event->page, $choice['target'] ?? null, $choice['offered'] ?? null, replaceExisting: $choice !== null);
     }
 }

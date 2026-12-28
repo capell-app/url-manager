@@ -9,7 +9,7 @@ use Capell\Core\Models\Page;
 /**
  * What the editor chose in the delete dialog, held for the request so the
  * page-deleted listener can act on it. A page deleted any other way has no
- * choice and is answered with 410 Gone.
+ * choice and is answered with 410 Gone, unless a rule for its address is there.
  */
 final class DeletedPageRedirectChoice
 {

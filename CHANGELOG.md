@@ -4,6 +4,12 @@ All notable changes to `capell-app/url-manager` will be documented in this file.
 
 ## Unreleased
 
+- When a language is deleted, an address that was not found keeps the redirect somebody made for it, and one that somebody ignored stays ignored. Before, it could be listed as open again.
+- The page that says a page is gone for good is in the language of the site. Before, it was in the language of the installation.
+- A page deleted in code, such as by undoing an import, no longer replaces a redirect that its address already has. A redirect to a page that is gone keeps that address, so it works again when the page comes back; it was saved without a target.
+- Importing a redirect that already exists and leads to the same address uses it, instead of asking for a review.
+- Changed redirects are cleared from the cache once the change is saved, so people who save pages at the same moment no longer wait for each other.
+- With the Core release that shortens the admin menu, the Redirects screen of this extension is the one linked, not the one in Core. The redirects made when a page moves are one click away, under **Redirects from moved pages**.
 - Bound 404 capture in the database: a capacity counter row claimed in the same transaction as each insert, and a unique index on non-null site/language scope keys, replace the cache lock. A database failure records nothing and keeps the visitor's 404.
 - The SEO Suite broken-link import resolves each absolute link by its full origin and mounted path, so sites that share a host are told apart. A permanently deleted language moves its 404 opportunities onto the no-language scope and merges duplicates, and a full capacity counter is re-counted under its lock before a new URL is refused.
 - The SEO Suite broken-link import records absolute links against the site that serves their domain, skips links to sites the actor does not manage, treats a site root as `/`, and skips and counts unreadable addresses instead of stopping.

@@ -24,7 +24,7 @@ final class UpsertRedirectRuleAction
     ) {}
 
     /**
-     * @param  bool  $replaceExisting  When false, a rule already stored for the same source, scope and match type is refused instead of overwritten.
+     * @param  bool  $replaceExisting  When false, a rule already stored for the same source, scope and match type is refused instead of overwritten. One that already leads to the same place is returned as it is.
      *
      * @throws ValidationException
      */
@@ -34,14 +34,17 @@ final class UpsertRedirectRuleAction
             $prepared = PrepareRedirectRuleDataAction::run($data);
 
             if (! $replaceExisting) {
-                $exists = RedirectRule::query()
+                $existing = RedirectRule::query()
                     ->where('site_scope_key', $data->siteId ?? 0)
                     ->where('language_scope_key', $data->languageId ?? 0)
                     ->where('source_hash', $this->hash($prepared->sourceUrl))
                     ->where('match_type', $data->matchType->value)
-                    ->exists();
+                    ->first();
+                if ($existing?->target_url === $prepared->targetUrl) {
+                    return $existing;
+                }
 
-                throw_if($exists, ValidationException::withMessages([
+                throw_if($existing !== null, ValidationException::withMessages([
                     'source_url' => __('capell-url-manager::validation.redirect_already_exists'),
                 ]));
             }

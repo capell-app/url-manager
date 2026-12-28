@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\UrlManager\Actions;
 
 use Capell\Core\Support\TableName;
+use Capell\UrlManager\Enums\NotFoundOpportunityStatus;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -17,7 +18,7 @@ use stdClass;
  * non-null scope key the unique index relies on, so a deleted language would leave
  * a stale key behind and let a second row for the same URL appear. Moving the rows
  * first, and merging any that now collide with an existing language-less row (hits
- * added together, the converted row kept), keeps one row per URL.
+ * added together, the converted row kept, or else the ignored one), keeps one row per URL.
  *
  * With a language id the rows of that language are moved (run before it is
  * deleted). Without one, rows already orphaned by a delete that bypassed the model
@@ -86,8 +87,9 @@ final class ReconcileNotFoundOpportunityLanguagesAction
     {
         $ordered = $rows
             ->sortBy([
-                static fn (stdClass $row): int => $row->redirect_rule_id === null ? 1 : 0,
-                static fn (stdClass $row): int => (int) $row->id,
+                static fn (stdClass $first, stdClass $second): int => ($first->redirect_rule_id === null) <=> ($second->redirect_rule_id === null),
+                static fn (stdClass $first, stdClass $second): int => ($first->status !== NotFoundOpportunityStatus::Ignored->value) <=> ($second->status !== NotFoundOpportunityStatus::Ignored->value),
+                static fn (stdClass $first, stdClass $second): int => (int) $first->id <=> (int) $second->id,
             ])
             ->values();
 

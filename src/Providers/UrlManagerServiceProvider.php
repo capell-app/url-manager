@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Providers;
 
+use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Filament\Actions\Page\DeletePageAction;
 use Capell\Admin\Filament\Resources\Redirects\RedirectResource;
 use Capell\Admin\Support\CapellAdminManager;
@@ -13,10 +14,10 @@ use Capell\Core\Events\PageDeleted;
 use Capell\Core\Events\PageUrlChanged;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
-use Capell\Core\Models\Page;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\TableName;
 use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
+use Capell\UrlManager\Actions\InvalidateRedirectRuleRuntimeCacheAction;
 use Capell\UrlManager\Actions\ReconcileNotFoundOpportunityLanguagesAction;
 use Capell\UrlManager\Console\Commands\PruneRedirectHitsCommand;
 use Capell\UrlManager\Console\Commands\ReduceStoredReferrersCommand;
@@ -136,6 +137,8 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
     {
         if (class_exists(PageUrlChanged::class)) {
             Event::listen(PageUrlChanged::class, [RecordRedirectForChangedPageUrl::class, 'handle']);
+            // By name, as not every supported Core has it: a server stopped before it could clear what a save changed.
+            Event::listen('Capell\Core\Events\StoredCopiesOutdated', [InvalidateRedirectRuleRuntimeCacheAction::class, 'handle']);
         }
 
         return $this;
@@ -218,6 +221,14 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
         }
 
         $this->app->afterResolving(CapellAdminManager::class, $registerPages);
+        // The menu reads the facade. An extension that used it before Admin registered leaves it holding
+        // another manager than the container's, so that one is told as well. Asking before Admin has
+        // registered would cause the same split, so wait until everything has booted.
+        $this->app->booted(function (): void {
+            if ($this->app->bound(CapellAdminManager::class) && CapellAdmin::getFacadeRoot() !== $this->app->make(CapellAdminManager::class)) {
+                CapellAdmin::replaceNavigationItem(RedirectResource::class, RedirectRulesPage::class);
+            }
+        });
 
         return $this;
     }

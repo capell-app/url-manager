@@ -10,6 +10,9 @@ use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Translation;
 use Capell\UrlManager\Actions\ResolveNearestPublishedAncestorUrlAction;
 use Capell\UrlManager\Actions\ResolveRedirectRuleAction;
+use Capell\UrlManager\Actions\UpsertRedirectRuleAction;
+use Capell\UrlManager\Data\RedirectRuleData;
+use Capell\UrlManager\Enums\RedirectRuleStatus;
 use Capell\UrlManager\Listeners\RecordRedirectForDeletedPage;
 use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Support\DeletedPageRedirectChoice;
@@ -66,6 +69,35 @@ final class DeletedPageRedirectTest extends UrlManagerTestCase
         $this->assertSame(410, $resolution->statusCode);
     }
 
+    public function test_a_page_deleted_in_code_leaves_the_redirects_that_are_there(): void
+    {
+        [$parent, $child] = $this->parentAndChild();
+        [, $other] = $this->parentAndChild('other', 'page');
+        $rules = [$this->urlOf($child) => '/chosen', $this->urlOf($parent) => '/for-every-site', $this->urlOf($other) => '/disabled'];
+        UpsertRedirectRuleAction::run(new RedirectRuleData($this->urlOf($child), '/chosen', siteId: 1, languageId: 1));
+        UpsertRedirectRuleAction::run(new RedirectRuleData($this->urlOf($parent), '/for-every-site'));
+        UpsertRedirectRuleAction::run(new RedirectRuleData($this->urlOf($other), '/disabled', siteId: 1, languageId: 1, status: RedirectRuleStatus::Inactive));
+
+        $child->delete();
+        $parent->delete();
+        $other->delete();
+
+        $this->assertSame($rules, RedirectRule::query()->orderBy('id')->pluck('target_url', 'source_url')->all());
+        $this->assertSame(3, RedirectRule::query()->where('status_code', 301)->count());
+    }
+
+    public function test_an_editor_who_chooses_no_target_replaces_the_redirect(): void
+    {
+        [, $child] = $this->parentAndChild();
+        $url = $this->urlOf($child);
+        UpsertRedirectRuleAction::run(new RedirectRuleData($url, '/chosen', siteId: 1, languageId: 1));
+
+        resolve(DeletedPageRedirectChoice::class)->remember(DeletedPageRedirectChoice::keyFor($child), null, null);
+        $child->delete();
+
+        $this->assertSame(410, RedirectRule::query()->where('source_url', $url)->sole()->status_code);
+    }
+
     public function test_a_chosen_target_records_a_permanent_redirect(): void
     {
         [$parent, $child] = $this->parentAndChild();
@@ -115,16 +147,16 @@ final class DeletedPageRedirectTest extends UrlManagerTestCase
     }
 
     /** @return array{Page, Page} */
-    private function parentAndChild(): array
+    private function parentAndChild(string $parentSlug = 'docs', string $childSlug = 'guide'): array
     {
         $parent = Model::withoutEvents(fn (): Page => Page::factory()->published()->createOne([
             'site_id' => 1, 'blueprint_id' => 1, 'layout_id' => 1,
         ]));
-        Translation::factory()->translatable($parent)->slug('docs')->createOne(['language_id' => 1]);
+        Translation::factory()->translatable($parent)->slug($parentSlug)->createOne(['language_id' => 1]);
         $child = Model::withoutEvents(fn (): Page => Page::factory()->published()->createOne([
             'site_id' => 1, 'blueprint_id' => 1, 'layout_id' => 1, 'parent_id' => $parent->getKey(),
         ]));
-        Translation::factory()->translatable($child)->slug('guide')->createOne(['language_id' => 1]);
+        Translation::factory()->translatable($child)->slug($childSlug)->createOne(['language_id' => 1]);
 
         return [$parent->refresh(), $child->refresh()];
     }

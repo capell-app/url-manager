@@ -8,6 +8,7 @@ use BackedEnum;
 use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\UrlManager\Enums\UrlManagerPermission;
 use Capell\UrlManager\Filament\Pages\Tables\NotFoundOpportunitiesTable;
+use Capell\UrlManager\Support\UrlManagerAbility;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Pages\Page;
@@ -15,7 +16,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\Gate;
 use Override;
 
 final class NotFoundOpportunitiesPage extends Page implements HasActions, HasTable
@@ -56,11 +56,7 @@ final class NotFoundOpportunitiesPage extends Page implements HasActions, HasTab
 
     public static function canManageNotFoundOpportunities(): bool
     {
-        if (Gate::allows(UrlManagerPermission::ManageNotFoundOpportunities->value)) {
-            return true;
-        }
-
-        return auth()->user()?->can(UrlManagerPermission::ManageNotFoundOpportunities->value) === true;
+        return UrlManagerAbility::allows(UrlManagerPermission::ManageNotFoundOpportunities);
     }
 
     #[Override]
@@ -77,11 +73,7 @@ final class NotFoundOpportunitiesPage extends Page implements HasActions, HasTab
 
     private static function canViewNotFoundOpportunities(): bool
     {
-        if (Gate::allows(UrlManagerPermission::ViewNotFoundOpportunitiesPage->value)) {
-            return true;
-        }
-
-        if (auth()->user()?->can(UrlManagerPermission::ViewNotFoundOpportunitiesPage->value) === true) {
+        if (UrlManagerAbility::allows(UrlManagerPermission::ViewNotFoundOpportunitiesPage)) {
             return true;
         }
 

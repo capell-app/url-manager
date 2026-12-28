@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Capell\Admin\Enums\NavigationGroupEnum;
+use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Filament\Resources\Redirects\RedirectResource;
 use Capell\Admin\Support\CapellAdminManager;
 use Capell\Core\Facades\CapellCore;
@@ -79,6 +80,20 @@ it('shows redirect rules in place of the core Redirects sidebar item', function 
 
     expect(resolve(CapellAdminManager::class)->getNavigationReplacements())
         ->toMatchArray([RedirectResource::class => RedirectRulesPage::class]);
+});
+
+it('replaces the core Redirects item in the menu when an extension used the facade before Admin registered', function (): void {
+    app()->singletonIf(CapellPackageRegistry::class);
+    CapellCore::forcePackageInstalled(UrlManagerServiceProvider::$packageName);
+    // What such an extension leaves behind: the facade, which the menu reads, and the container each hold a manager.
+    CapellAdmin::clearResolvedInstance(CapellAdminManager::class);
+    $menuReads = CapellAdmin::getFacadeRoot();
+    app()->singleton(CapellAdminManager::class);
+
+    app()->register(UrlManagerServiceProvider::class, force: true);
+
+    expect(resolve(CapellAdminManager::class))->not->toBe($menuReads)
+        ->and(CapellAdmin::getNavigationReplacements())->toMatchArray([RedirectResource::class => RedirectRulesPage::class]);
 });
 
 it('lists Redirects and 404 opportunities together under Settings in the sidebar', function (): void {
