@@ -77,6 +77,9 @@ final class UrlManagerRedirectResolver implements RedirectResolver
             return $resolution->targetUrl;
         }
 
-        return $resolution->targetUrl . '?' . $rawQuery;
+        // A query goes before an anchor.
+        $anchorStart = strcspn($resolution->targetUrl, '#');
+
+        return substr($resolution->targetUrl, 0, $anchorStart) . '?' . $rawQuery . substr($resolution->targetUrl, $anchorStart);
     }
 }

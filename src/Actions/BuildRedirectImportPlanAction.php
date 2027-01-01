@@ -366,7 +366,9 @@ final class BuildRedirectImportPlanAction
 
                 $positions[$sourceUrl] = count($path);
                 $path[] = $sourceUrl;
-                $sourceUrl = $effectiveRules[$sourceUrl]->targetUrl;
+                $targetUrl = $effectiveRules[$sourceUrl]->targetUrl;
+                // Sources are compared without capitals, query and anchor, which a target keeps.
+                $sourceUrl = $targetUrl === '' ? '' : NormalizeManagedUrlAction::run($targetUrl, allowAbsolute: true);
             }
         }
 

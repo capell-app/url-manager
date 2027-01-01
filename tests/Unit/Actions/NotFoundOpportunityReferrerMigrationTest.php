@@ -4,29 +4,52 @@ declare(strict_types=1);
 
 use Capell\UrlManager\Actions\ReduceStoredReferrersAction;
 use Capell\UrlManager\Console\Commands\ReduceStoredReferrersCommand;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/** The database server named for this run, or null for SQLite: the package's own test case always uses SQLite. */
+function referrerUpgradeServer(): ?string
+{
+    $server = getenv('DB_CONNECTION');
+
+    return in_array($server, ['mysql', 'mariadb', 'pgsql'], true) ? $server : null;
+}
+
 /**
- * Runs the callback against a throwaway SQLite database holding the pre-upgrade tables.
+ * Runs the callback against the pre-upgrade tables, on a connection of their own: SQLite in memory, or the server named
+ * by DB_CONNECTION. MySQL and PostgreSQL compare and store a JSON column differently, so run this file on them as well
+ * after changing how the stored rows are found or written.
  */
 function withLegacyReferrerTables(Closure $callback): void
 {
     $originalDefaultConnection = config('database.default');
     throw_unless(is_string($originalDefaultConnection), RuntimeException::class);
-    Config::set('database.connections.url_manager_referrer_upgrade', [
-        'driver' => 'sqlite',
-        'database' => ':memory:',
-        'prefix' => '',
-        'foreign_key_constraints' => false,
-    ]);
+    $upgrade = referrerUpgradeServer() === null
+        ? ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => false]
+        : [
+            ...(array) config('database.connections.' . referrerUpgradeServer()),
+            'url' => null,
+            'host' => getenv('DB_HOST') ?: '127.0.0.1',
+            'port' => getenv('DB_PORT'),
+            'database' => getenv('DB_DATABASE'),
+            'username' => getenv('DB_USERNAME') ?: 'root',
+            'password' => getenv('DB_PASSWORD') ?: 'password',
+            'prefix' => 'referrer_upgrade_',
+        ];
+    Config::set('database.connections.url_manager_referrer_upgrade', $upgrade);
+    Config::set('database.connections.url_manager_referrer_visitor', $upgrade);
     DB::purge('url_manager_referrer_upgrade');
     Config::set('database.default', 'url_manager_referrer_upgrade');
 
     try {
+        Schema::dropIfExists('url_manager_not_found_opportunities');
+        Schema::dropIfExists('url_manager_redirect_hits');
         Schema::create('url_manager_not_found_opportunities', function (Blueprint $table): void {
             $table->id();
             $table->string('source_url');
@@ -43,8 +66,23 @@ function withLegacyReferrerTables(Closure $callback): void
         Schema::dropIfExists('url_manager_not_found_opportunities');
         Schema::dropIfExists('url_manager_redirect_hits');
         DB::purge('url_manager_referrer_upgrade');
+        DB::purge('url_manager_referrer_visitor');
         Config::set('database.default', $originalDefaultConnection);
     }
+}
+
+/**
+ * The connection of somebody else using the site meanwhile. SQLite in memory has only the one.
+ */
+function referrerVisitorConnection(): Connection
+{
+    return DB::connection(referrerUpgradeServer() === null ? null : 'url_manager_referrer_visitor');
+}
+
+/** The stored context, whatever spacing and order of keys the database keeps it in. */
+function storedReferrerContext(stdClass $row): mixed
+{
+    return $row->context === null ? null : json_decode((string) $row->context, false, flags: JSON_THROW_ON_ERROR);
 }
 
 function runReferrerMigration(string $name, string $direction = 'up'): void
@@ -139,6 +177,7 @@ it('reduces many redirect hits in id-ordered chunks with bulk updates and does n
         for ($i = 1; $i <= (ReduceStoredReferrersAction::ChunkSize * 2) + 200; $i++) {
             $rows[] = ['referer_url' => $i % 10 === 0 ? 'ftp://junk.example/' . $i : 'https://mail.example/inbox?message=' . $i];
         }
+
         foreach (array_chunk($rows, 400) as $batch) {
             DB::table('url_manager_redirect_hits')->insert($batch);
         }
@@ -178,9 +217,11 @@ it('reduces opportunity contexts of mixed shapes across chunk boundaries and pre
                 default => ['source_url' => '/n' . $i, 'context' => '{"source":"clean"}'],
             };
         }
+
         foreach (array_chunk($rows, 300) as $batch) {
             DB::table('url_manager_not_found_opportunities')->insert($batch);
         }
+
         Schema::table('url_manager_not_found_opportunities', function (Blueprint $table): void {
             $table->string('last_referrer_url', 2048)->nullable();
         });
@@ -197,15 +238,15 @@ it('reduces opportunity contexts of mixed shapes across chunk boundaries and pre
         expect($changed)->toBe($expectedChanges)
             ->and($again)->toBe(0)
             ->and($row('/n13')->last_referrer_url)->toBe('https://a.example/p')
-            ->and($row('/n13')->context)->toBe('{"source":"frontend_404_middleware","meta":{},"tags":[]}')
+            ->and(storedReferrerContext($row('/n13')))->toEqual(json_decode('{"source":"frontend_404_middleware","meta":{},"tags":[]}'))
             ->and($row('/n7')->last_referrer_url)->toBe('https://already.example/recorded')
-            ->and($row('/n7')->context)->toBe('{"source":"frontend_404_middleware","meta":{},"tags":[]}')
-            ->and($row('/n14')->context)->toBe('{"source":"s"}')
+            ->and(storedReferrerContext($row('/n7')))->toEqual(json_decode('{"source":"frontend_404_middleware","meta":{},"tags":[]}'))
+            ->and(storedReferrerContext($row('/n14')))->toEqual(json_decode('{"source":"s"}'))
             ->and($row('/n14')->last_referrer_url)->toBeNull()
-            ->and($row('/n9')->context)->toBe('["not","an","object"]')
+            ->and(storedReferrerContext($row('/n9')))->toEqual(json_decode('["not","an","object"]'))
             ->and($row('/n16')->context)->toBeNull()
             ->and($row('/n6')->context)->toBeNull()
-            ->and($row('/n5')->context)->toBe('{"source":"clean"}')
+            ->and(storedReferrerContext($row('/n5')))->toEqual(json_decode('{"source":"clean"}'))
             ->and(DB::table('url_manager_not_found_opportunities')->where('context', 'like', '%referer%')->count())->toBe(0);
     });
 });
@@ -220,15 +261,15 @@ it('does not overwrite a hit recorded by current code between the read and the w
             ['source_url' => '/calm', 'context' => '{"referer":"https://calm.example/b?x=1"}'],
         ]);
 
-        $raced = false;
-        DB::beforeExecuting(static function (string $sql) use (&$raced): void {
-            if ($raced || ! str_starts_with(strtolower($sql), 'update')) {
+        $visited = false;
+        DB::listen(static function (QueryExecuted $query) use (&$visited): void {
+            if ($visited || preg_match('/^select .* from \W\w*not_found_opportunities\W/i', $query->sql) !== 1) {
                 return;
             }
 
-            $raced = true;
+            $visited = true;
             // Current code records a direct hit (context only) for the first row after the cleanup read it.
-            DB::table('url_manager_not_found_opportunities')->where('source_url', '/raced')->update([
+            referrerVisitorConnection()->table('url_manager_not_found_opportunities')->where('source_url', '/raced')->update([
                 'context' => '{"source":"frontend_404_middleware"}',
             ]);
         });
@@ -238,11 +279,74 @@ it('does not overwrite a hit recorded by current code between the read and the w
         $calm = DB::table('url_manager_not_found_opportunities')->where('source_url', '/calm')->first();
         assert($raced instanceof stdClass && $calm instanceof stdClass);
 
-        expect($changed)->toBe(1)
+        expect($visited)->toBeTrue()
+            ->and($changed)->toBe(1)
             ->and($raced->last_referrer_url)->toBeNull()
-            ->and($raced->context)->toBe('{"source":"frontend_404_middleware"}')
+            ->and(storedReferrerContext($raced))->toEqual((object) ['source' => 'frontend_404_middleware'])
             ->and($calm->last_referrer_url)->toBe('https://calm.example/b')
             ->and($calm->context)->toBeNull();
+    });
+});
+
+it('keeps what a visitor records while the cleanup is writing', function (): void {
+    if (referrerUpgradeServer() === null) {
+        $this->markTestSkipped('SQLite in memory has one connection; run with DB_CONNECTION=mysql, mariadb or pgsql.');
+    }
+
+    withLegacyReferrerTables(function (): void {
+        Schema::table('url_manager_not_found_opportunities', function (Blueprint $table): void {
+            $table->string('last_referrer_url', 2048)->nullable();
+        });
+        DB::table('url_manager_not_found_opportunities')->insert([
+            ['source_url' => '/raced', 'context' => '{"referer":"https://old.example/a?x=1"}'],
+        ]);
+        $visitor = referrerVisitorConnection();
+        $visitor->statement($visitor->getDriverName() === 'pgsql' ? "set lock_timeout = '1s'" : 'set session innodb_lock_wait_timeout = 1');
+
+        $recorded = null;
+        DB::connection()->beforeExecuting(static function (string $sql) use ($visitor, &$recorded): void {
+            if ($recorded !== null || ! str_starts_with(strtolower($sql), 'update')) {
+                return;
+            }
+
+            try {
+                $recorded = $visitor->table('url_manager_not_found_opportunities')->where('source_url', '/raced')
+                    ->update(['last_referrer_url' => 'https://new.example/page']) === 1;
+            } catch (QueryException) {
+                // Told to wait its turn; a real visitor is recorded as soon as the cleanup has written the row.
+                $recorded = false;
+            }
+        });
+
+        ReduceStoredReferrersAction::run();
+        $stored = DB::table('url_manager_not_found_opportunities')->value('last_referrer_url');
+
+        expect($recorded)->not->toBeNull()
+            ->and($stored)->toBe($recorded ? 'https://new.example/page' : 'https://old.example/a');
+    });
+});
+
+it('puts a site right that upgraded without effect, and says how many rows it changed', function (): void {
+    withLegacyReferrerTables(function (): void {
+        runReferrerMigration('2026_10_21_120000_add_last_referrer_url_to_url_manager_not_found_opportunities_table');
+        DB::table('url_manager_not_found_opportunities')->insert([
+            ['source_url' => '/a', 'context' => '{"source":"frontend_404_middleware","referer":"https://partner.example/a?session=1"}'],
+            ['source_url' => '/b', 'context' => '{"source":"frontend_404_middleware","referer":"https://partner.example/b?session=2"}'],
+            ['source_url' => '/c', 'context' => '{"source":"frontend_404_middleware"}'],
+        ]);
+        Artisan::registerCommand(resolve(ReduceStoredReferrersCommand::class));
+
+        Artisan::call('url-manager:reduce-referrers');
+        $first = Artisan::output();
+        $rows = DB::table('url_manager_not_found_opportunities')->orderBy('id')->get();
+        Artisan::call('url-manager:reduce-referrers');
+        $second = Artisan::output();
+
+        expect($first)->toContain(__('capell-url-manager::action.reduce_referrers_result', ['hits' => 0, 'opportunities' => 2]))
+            ->and($rows->pluck('last_referrer_url')->all())->toBe(['https://partner.example/a', 'https://partner.example/b', null])
+            ->and($rows->contains(static fn (stdClass $row): bool => str_contains((string) $row->context, 'session')))->toBeFalse()
+            ->and($second)->toContain(__('capell-url-manager::action.reduce_referrers_result', ['hits' => 0, 'opportunities' => 0]))
+            ->and(DB::table('url_manager_not_found_opportunities')->orderBy('id')->get())->toEqual($rows);
     });
 });
 

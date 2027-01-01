@@ -1,12 +1,12 @@
 # Redirects Docs
 
-Start with the package [README](../README.md) for the managed redirect, changed URL, 404 opportunity, import/export, SEO Checks broken-link import and deprecated canonical URL (`BuildCanonicalUrlAction`, removed in the next major release; see the README Upgrading section) integration points.
+Start with the package [README](../README.md) for the managed redirect, changed URL, broken link, import/export, SEO Checks broken-link import and deprecated canonical URL (`BuildCanonicalUrlAction`, removed in the next major release; see the README Upgrading section) integration points.
 
 ## Guides
 
 | Doc                           | Use it for                                                              |
 | ----------------------------- | ----------------------------------------------------------------------- |
-| [Admin Guide](admin-guide.md) | Create, import, and monitor redirects and URL opportunities.            |
+| [Admin Guide](admin-guide.md) | Create, import, and monitor redirects and broken links.                 |
 | [Overview](overview.md)       | Runtime behaviour, config, actions, middleware, and package boundaries. |
 
 ## Upgrade safety

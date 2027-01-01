@@ -10,16 +10,19 @@ use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
 
-/** @method static string run(array<string, mixed> $data, int $maxKilobytes = 2048) */
+/** @method static string run(array<string, mixed> $data, int $maxKilobytes = self::MAX_KILOBYTES) */
 final class ResolveRedirectRulesCsvContentsAction
 {
     use AsFake;
     use AsObject;
 
+    /** The text is sent along with each step of the import window, and Livewire refuses more than 1 MB at a time. */
+    public const int MAX_KILOBYTES = 512;
+
     /**
      * @param  array<string, mixed>  $data
      */
-    public function handle(array $data, int $maxKilobytes = 2048): string
+    public function handle(array $data, int $maxKilobytes = self::MAX_KILOBYTES): string
     {
         $inlineContents = $data['csv_contents'] ?? null;
 
@@ -45,7 +48,8 @@ final class ResolveRedirectRulesCsvContentsAction
 
             throw_unless(is_string($contents), RuntimeException::class, 'Unable to read redirect import upload.');
 
-            return $contents;
+            // Spreadsheets on Windows also save the letters of western Europe in this older form.
+            return mb_check_encoding($contents, 'UTF-8') ? $contents : mb_convert_encoding($contents, 'UTF-8', 'Windows-1252');
         } finally {
             if (isset($path) && str_starts_with($path, 'url-manager/redirect-imports/uploads/')) {
                 Storage::disk('local')->delete($path);

@@ -114,7 +114,7 @@ final class PageRenameTransactionTest extends UrlManagerTestCase
         $this->assertSame('/committed', RedirectRule::query()->sole()->target_url);
     }
 
-    public function test_deferred_rename_preserves_existing_redirect_chain_collapse(): void
+    public function test_a_page_renamed_onto_an_address_with_a_redirect_gets_the_visitors_of_its_old_address(): void
     {
         $translation = $this->publishedTranslation();
         UpsertRedirectRuleAction::run(new RedirectRuleData(
@@ -130,10 +130,10 @@ final class PageRenameTransactionTest extends UrlManagerTestCase
         });
 
         $this->assertSame(2, RedirectRule::query()->count());
-        $this->assertSame('/final', RedirectRule::query()->where('source_url', '/original')->sole()->target_url);
+        $this->assertSame('/middle', RedirectRule::query()->where('source_url', '/original')->sole()->target_url);
         $resolution = ResolveRedirectRuleAction::run('/original', 1, 1, recordHit: false);
         $this->assertNotNull($resolution);
-        $this->assertSame('/final', $resolution->targetUrl);
+        $this->assertSame('/middle', $resolution->targetUrl);
     }
 
     public function test_committed_rename_keeps_default_child_prefix_redirects(): void

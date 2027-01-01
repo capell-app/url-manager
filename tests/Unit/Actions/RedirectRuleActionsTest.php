@@ -58,7 +58,7 @@ it('normalizes exact redirect matches without query strings or case drift', func
     $resolution = ResolveRedirectRuleAction::run('/old-page?utm_source=test', recordHit: false);
 
     expect($resolution?->sourceUrl)->toBe('/old-page')
-        ->and($resolution?->targetUrl)->toBe('/new-page');
+        ->and($resolution?->targetUrl)->toBe('/New-Page');
 });
 
 it('resolves the most specific prefix redirect rule', function (): void {
@@ -628,9 +628,9 @@ it('reports the active regex rules a request never reaches because of the checke
         UpsertRedirectRuleAction::run(new RedirectRuleData(
             sourceUrl: '#^' . $path . '/(.*)$#',
             targetUrl: '/target/$1',
-            matchType: RedirectMatchType::Regex,
             siteId: 1,
             languageId: 1,
+            matchType: RedirectMatchType::Regex,
         ));
     }
 

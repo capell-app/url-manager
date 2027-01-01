@@ -4,6 +4,17 @@ All notable changes to `capell-app/url-manager` will be documented in this file.
 
 ## Unreleased
 
+- On MySQL the upgrade left the full address of the referring page, with its query string, stored with broken links; on PostgreSQL the upgrade could stop. Both are mended. A site on MySQL that has upgraded already runs `php artisan url-manager:reduce-referrers` once; it says how many rows it changed.
+- A broken link that a visitor met is listed for the site and the language it belongs to, so the people of that site see it, and a redirect made from it works, also on a site at an address such as `/de`. An address marked as gone for one site answers as gone; before, only one marked for every site did.
+- A page that is renamed twice and then gets its first address back is saved without an error, and its other addresses lead to it. A page renamed to an address that already had a redirect gets the visitors of its old address; before, they went where that redirect led.
+- A CSV file saved by Excel can be imported as it is, also with semicolons between the columns and with accents. Going on without a file or text says what is missing, at the field; before, an error page came.
+- A list of some two thousand redirects and more can be imported in one go. Before, the window stopped with an error after the review. A file may be 512 KB, about 5,000 redirects, and the window says so; larger ones never worked.
+- An address that cannot be used is refused at its field, with the reason: a removed page without a slash, an old address that has a redirect already, and the target of a broken link. Before, an error page came. A broken link is no longer offered itself as its target.
+- A redirect goes to its target as it was typed. Before, capitals were made small, so a file such as `/storage/Price-List.pdf` was not found, and a query or an anchor of a page on this site was left out. A redirect from an address with letters such as ü works; before, it never matched.
+- Making a redirect from a broken link names what each choice does, and says when the redirect is made. The buttons read **Ignore** and **Reopen**.
+- The listing and the guide say who sees what: people see the redirects and broken links of the sites they look after.
+- A redirect can be deleted from its list again, and the message says that it is deleted.
+- Lists, clean-ups and links between tables find their rows through an index. Run the new migration.
 - When a language is deleted, an address that was not found keeps the redirect somebody made for it, and one that somebody ignored stays ignored. Before, it could be listed as open again.
 - The page that says a page is gone for good is in the language of the site. Before, it was in the language of the installation.
 - A page deleted in code, such as by undoing an import, no longer replaces a redirect that its address already has. A redirect to a page that is gone keeps that address, so it works again when the page comes back; it was saved without a target.

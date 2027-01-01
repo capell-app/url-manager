@@ -12,6 +12,7 @@ use Capell\Core\Contracts\RedirectResolver;
 use Capell\Core\Enums\PackageTypeEnum;
 use Capell\Core\Events\PageDeleted;
 use Capell\Core\Events\PageUrlChanged;
+use Capell\Core\Events\StoredCopiesOutdated;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
@@ -33,6 +34,7 @@ use Capell\UrlManager\Models\RedirectRule;
 use Capell\UrlManager\Support\DeletedPageRedirectChoice;
 use Capell\UrlManager\Support\DeletePageRedirectDialog;
 use Capell\UrlManager\Support\Redirects\UrlManagerRedirectResolver;
+use Filament\Support\Components\ComponentManager;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Override;
@@ -70,6 +72,7 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
                 '2026_11_14_120000_add_source_hash_lookup_index_to_url_manager_redirect_rules_table',
                 '2026_12_12_000001_convert_url_manager_timestamp_columns_to_datetime',
                 '2026_12_12_000002_rename_url_manager_default_named_keys',
+                '2026_12_30_000010_index_the_columns_url_manager_looks_up',
             ]);
     }
 
@@ -138,7 +141,7 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
         if (class_exists(PageUrlChanged::class)) {
             Event::listen(PageUrlChanged::class, [RecordRedirectForChangedPageUrl::class, 'handle']);
             // By name, as not every supported Core has it: a server stopped before it could clear what a save changed.
-            Event::listen('Capell\Core\Events\StoredCopiesOutdated', [InvalidateRedirectRuleRuntimeCacheAction::class, 'handle']);
+            Event::listen(StoredCopiesOutdated::class, [InvalidateRedirectRuleRuntimeCacheAction::class, 'handle']);
         }
 
         return $this;
@@ -156,8 +159,9 @@ final class UrlManagerServiceProvider extends AbstractPackageServiceProvider
             Event::listen(PageDeleted::class, [RecordRedirectForDeletedPage::class, 'handle']);
         }
 
-        if (class_exists(DeletePageAction::class)) {
-            DeletePageAction::configureUsing(DeletePageRedirectDialog::configure(...));
+        // By name, so that a command or a public page does not load the class.
+        if (class_exists(ComponentManager::class)) {
+            ComponentManager::resolve()->configureUsing(DeletePageAction::class, DeletePageRedirectDialog::configure(...));
         }
 
         return $this;

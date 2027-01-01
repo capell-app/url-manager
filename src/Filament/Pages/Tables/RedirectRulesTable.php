@@ -49,6 +49,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class RedirectRulesTable
@@ -129,12 +130,16 @@ final class RedirectRulesTable
                     self::statusAction('activateRedirectRule', __('capell-url-manager::action.activate_redirect'), RedirectRuleStatus::Active),
                     self::statusAction('disableRedirectRule', __('capell-url-manager::action.disable_redirect'), RedirectRuleStatus::Inactive),
                     DeleteAction::make('delete')
+                        // Redirects are changed one at a time under a lock, which a transaction of somebody else would outlive.
+                        ->databaseTransaction(false)
                         ->modalHeading(__('capell-url-manager::redirect_rule.delete_modal.heading'))
                         ->modalDescription(__('capell-url-manager::redirect_rule.delete_modal.description'))
                         ->label(__('capell-url-manager::action.delete_redirect'))
                         ->authorize(fn (): bool => self::canManageRedirectRules())
-                        ->using(function (RedirectRule $record): void {
+                        ->using(function (RedirectRule $record): bool {
                             DeleteRedirectRuleAction::run($record);
+
+                            return true;
                         }),
                 ])
                     ->color('gray'),
@@ -270,11 +275,11 @@ final class RedirectRulesTable
     {
         try {
             return SetRedirectRuleStatusAction::run($records, $status);
-        } catch (InvalidArgumentException $exception) {
+        } catch (InvalidArgumentException $invalidArgumentException) {
             Notification::make()
                 ->danger()
                 ->title(__('capell-url-manager::action.redirect_status_refused'))
-                ->body($exception->getMessage())
+                ->body($invalidArgumentException->getMessage())
                 ->send();
 
             return 0;
@@ -297,8 +302,10 @@ final class RedirectRulesTable
                             ->label(__('capell-url-manager::table.csv_file'))
                             ->disk('local')
                             ->directory(BindRedirectRulesCsvUploadAction::STAGING_DIRECTORY)
-                            ->maxSize(2048)
+                            ->maxSize(ResolveRedirectRulesCsvContentsAction::MAX_KILOBYTES)
                             ->acceptedFileTypes(['text/csv', 'text/plain'])
+                            // A computer with Excel calls a CSV file an Excel file, which the line above refuses.
+                            ->mimeTypeMap(['csv' => 'text/csv'])
                             ->live()
                             ->afterStateUpdated(function (Set $set, RedirectRulesPage $livewire): void {
                                 $set('csv_contents', '');
@@ -306,7 +313,7 @@ final class RedirectRulesTable
                             }),
                         Textarea::make('csv_contents')
                             ->label(__('capell-url-manager::table.csv_contents'))
-                            ->helperText(__('capell-url-manager::generic.import_csv_help'))
+                            ->helperText(__('capell-url-manager::generic.import_csv_help', ['max' => ResolveRedirectRulesCsvContentsAction::MAX_KILOBYTES]))
                             ->rows(10)
                             ->live(onBlur: true)
                             ->afterStateUpdated(function (RedirectRulesPage $livewire): void {
@@ -322,10 +329,10 @@ final class RedirectRulesTable
                             }
                         }
 
-                        $csv = ResolveRedirectRulesCsvContentsAction::run(self::bindUploadedCsv([
+                        $csv = self::csvToReview($component, [
                             'csv' => $get('csv'),
                             'csv_contents' => $get('csv_contents'),
-                        ]));
+                        ]);
                         $set('csv', null);
                         $set('csv_contents', $csv);
                         $livewire->reviewImport($csv);
@@ -382,6 +389,26 @@ final class RedirectRulesTable
             'create' => trans_choice('capell-url-manager::generic.import_summary_create', count($plan->createRowNumbers ?? [])),
             'update' => trans_choice('capell-url-manager::generic.import_summary_update', count($plan->updateRowNumbers ?? [])),
             'attention' => trans_choice('capell-url-manager::generic.import_summary_attention', count($plan->invalidRowNumbers ?? [])),
+        ]);
+    }
+
+    /**
+     * The text to review. Without any, or with too much, the reason stands at the field.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function csvToReview(Step $step, array $data): string
+    {
+        try {
+            return ResolveRedirectRulesCsvContentsAction::run(self::bindUploadedCsv($data));
+        } catch (RuntimeException) {
+            $reason = (string) __('capell-url-manager::validation.import_csv_missing');
+        } catch (ValidationException $validationException) {
+            $reason = $validationException->getMessage();
+        }
+
+        throw ValidationException::withMessages([
+            ($step->getChildSchema()?->getStatePath() ?? 'mountedActions.0.data') . '.csv_contents' => $reason,
         ]);
     }
 

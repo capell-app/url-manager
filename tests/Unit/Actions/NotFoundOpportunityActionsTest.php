@@ -143,7 +143,7 @@ it('requires a target before converting a 404 opportunity', function (): void {
     ConvertNotFoundOpportunityToRedirectAction::run(new ConvertNotFoundOpportunityData(
         opportunityId: urlManagerModelId($opportunity),
     ));
-})->throws(InvalidArgumentException::class, 'A target URL is required to convert a 404 opportunity.');
+})->throws(InvalidArgumentException::class, 'Enter where the broken link should lead.');
 
 it('ignores and reopens 404 opportunities without changing converted rows', function (): void {
     $openOpportunity = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(

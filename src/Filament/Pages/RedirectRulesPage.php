@@ -25,6 +25,8 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
@@ -35,9 +37,12 @@ final class RedirectRulesPage extends Page implements HasActions, HasTable
     use InteractsWithActions;
     use InteractsWithTable;
 
-    /** @var array<string, mixed>|null */
+    /**
+     * Where the reviewed import waits on the server. The browser sends what a page holds with every click, and with
+     * some two thousand redirects that is more than is accepted.
+     */
     #[Locked]
-    public ?array $redirectImportReview = null;
+    public ?string $redirectImportReview = null;
 
     /** @var array<string, mixed>|null */
     #[Locked]
@@ -84,12 +89,16 @@ final class RedirectRulesPage extends Page implements HasActions, HasTable
         abort_unless(self::canManageRedirectRules(), 403);
         $this->redirectImportReview = null;
         $plan = BuildRedirectImportPlanAction::run(new RedirectImportSourceData(ParseRedirectRulesCsvAction::run($csv)));
-        $this->redirectImportReview = $plan->toArray();
+        $review = (string) Str::uuid();
+        Cache::put($this->reviewKey($review), $plan->toArray(), now()->addHours(2));
+        $this->redirectImportReview = $review;
     }
 
     public function importReview(): ?RedirectImportPlanData
     {
-        return $this->redirectImportReview === null ? null : RedirectImportPlanData::from($this->redirectImportReview);
+        $review = $this->redirectImportReview === null ? null : Cache::get($this->reviewKey($this->redirectImportReview));
+
+        return is_array($review) ? RedirectImportPlanData::from($review) : null;
     }
 
     public function assertImportReady(): RedirectImportPlanData
@@ -158,5 +167,10 @@ final class RedirectRulesPage extends Page implements HasActions, HasTable
         }
 
         return self::canManageRedirectRules();
+    }
+
+    private function reviewKey(string $review): string
+    {
+        return 'capell-url-manager.redirect-import-review:' . $review;
     }
 }

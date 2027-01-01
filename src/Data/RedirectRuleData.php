@@ -10,6 +10,9 @@ use Spatie\LaravelData\Data;
 
 final class RedirectRuleData extends Data
 {
+    /**
+     * @param  bool  $targetIsPage  A page stands at the target, so visitors get that page and no redirect made for its address is followed.
+     */
     public function __construct(
         public readonly string $sourceUrl,
         public readonly string $targetUrl,
@@ -22,5 +25,6 @@ final class RedirectRuleData extends Data
         public readonly bool $preserveQuery = true,
         public readonly ?string $notes = null,
         public readonly ?int $createdByUserId = null,
+        public readonly bool $targetIsPage = false,
     ) {}
 }

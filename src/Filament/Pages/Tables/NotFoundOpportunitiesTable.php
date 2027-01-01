@@ -8,13 +8,17 @@ use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\UrlManager\Actions\BuildNotFoundRedirectSuggestionsAction;
 use Capell\UrlManager\Actions\ConvertNotFoundOpportunityToRedirectAction;
 use Capell\UrlManager\Actions\ImportSeoSuiteBrokenLinksAction;
+use Capell\UrlManager\Actions\PrepareRedirectRuleDataAction;
 use Capell\UrlManager\Actions\SetNotFoundOpportunityStatusAction;
 use Capell\UrlManager\Data\ConvertNotFoundOpportunityData;
+use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Data\SeoSuiteBrokenLinkImportResultData;
 use Capell\UrlManager\Enums\NotFoundOpportunityStatus;
+use Capell\UrlManager\Enums\RedirectOutcome;
 use Capell\UrlManager\Enums\UrlManagerPermission;
 use Capell\UrlManager\Models\NotFoundOpportunity;
 use Capell\UrlManager\Support\UrlManagerAbility;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
@@ -25,6 +29,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 
 final class NotFoundOpportunitiesTable
 {
@@ -152,16 +157,30 @@ final class NotFoundOpportunitiesTable
             ->schema([
                 TextInput::make('target_url')
                     ->label(__('capell-url-manager::table.target_url'))
+                    ->helperText(__('capell-url-manager::generic.target_url_help'))
                     ->default(fn (NotFoundOpportunity $record): ?string => $record->suggested_target_url)
-                    ->required(),
+                    ->required()
+                    ->maxLength(2048)
+                    ->rules([
+                        fn (NotFoundOpportunity $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                            try {
+                                PrepareRedirectRuleDataAction::run(new RedirectRuleData(
+                                    sourceUrl: $record->source_url,
+                                    targetUrl: is_string($value) ? $value : '',
+                                    siteId: $record->site_id,
+                                    languageId: $record->language_id,
+                                ));
+                            } catch (InvalidArgumentException $invalidArgumentException) {
+                                $fail($invalidArgumentException->getMessage());
+                            }
+                        },
+                    ]),
                 Select::make('status_code')
                     ->label(__('capell-url-manager::table.status_code'))
-                    ->options([
-                        301 => '301',
-                        302 => '302',
-                        307 => '307',
-                        308 => '308',
-                    ])
+                    ->options(array_map(
+                        static fn (int $code): string => RedirectOutcome::forStatusCode($code)->getLabel($code),
+                        [301 => 301, 302 => 302, 307 => 307, 308 => 308],
+                    ))
                     ->default(301)
                     ->required(),
                 TextInput::make('notes')
@@ -174,6 +193,11 @@ final class NotFoundOpportunitiesTable
                     statusCode: is_numeric($data['status_code'] ?? null) ? (int) $data['status_code'] : 301,
                     notes: is_string($data['notes'] ?? null) ? $data['notes'] : null,
                 ), SiteAccess::current());
+
+                Notification::make()
+                    ->title(__('capell-url-manager::action.redirect_created'))
+                    ->success()
+                    ->send();
             });
     }
 

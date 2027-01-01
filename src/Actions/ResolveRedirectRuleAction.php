@@ -43,6 +43,7 @@ final class ResolveRedirectRuleAction
         } catch (InvalidArgumentException) {
             return null;
         }
+
         $redirectRule = $this->findExactRule($sourceUrl, $siteId, $languageId, $statusCode)
             ?? $this->findPrefixRule($sourceUrl, $siteId, $languageId, $statusCode)
             ?? $this->findRegexRule($sourceUrl, $siteId, $languageId, $statusCode);
@@ -95,7 +96,7 @@ final class ResolveRedirectRuleAction
         /** @var RedirectRule|null $redirectRule */
         $redirectRule = $this->baseRuleQuery($siteId, $languageId, $statusCode)
             ->where('match_type', RedirectMatchType::Exact->value)
-            ->where('source_hash', hash('sha256', $sourceUrl))
+            ->whereIn('source_hash', array_map(static fn (string $spelling): string => hash('sha256', $spelling), array_unique([$sourceUrl, $this->readable($sourceUrl)])))
             ->first();
 
         return $redirectRule;
@@ -103,7 +104,7 @@ final class ResolveRedirectRuleAction
 
     private function findPrefixRule(string $sourceUrl, ?int $siteId, ?int $languageId, ?int $statusCode): ?RedirectRule
     {
-        $prefixCandidates = $this->prefixCandidates($sourceUrl);
+        $prefixCandidates = array_values(array_unique([...$this->prefixCandidates($sourceUrl), ...$this->prefixCandidates($this->readable($sourceUrl))]));
 
         if ($prefixCandidates === []) {
             return null;
@@ -204,7 +205,9 @@ final class ResolveRedirectRuleAction
     private function targetUrl(RedirectRule $redirectRule, string $sourceUrl): string
     {
         if ($redirectRule->match_type === RedirectMatchType::Prefix) {
-            return $this->joinPrefixTarget($redirectRule->target_url, mb_substr($sourceUrl, mb_strlen($redirectRule->source_url)));
+            $requestedUrl = str_starts_with($sourceUrl, $redirectRule->source_url) ? $sourceUrl : $this->readable($sourceUrl);
+
+            return $this->joinPrefixTarget($redirectRule->target_url, mb_substr($requestedUrl, mb_strlen($redirectRule->source_url)));
         }
 
         if ($redirectRule->match_type === RedirectMatchType::Regex) {
@@ -230,7 +233,24 @@ final class ResolveRedirectRuleAction
             return $targetUrl;
         }
 
-        return rtrim($targetUrl, '/') . '/' . $remainder;
+        // The rest of the path goes before a query or an anchor of the target.
+        $pathEnd = strcspn($targetUrl, '?#');
+
+        return rtrim(substr($targetUrl, 0, $pathEnd), '/') . '/' . $remainder . substr($targetUrl, $pathEnd);
+    }
+
+    /**
+     * The address with letters such as ü as a person types them in a redirect. A browser sends them as codes.
+     */
+    private function readable(string $sourceUrl): string
+    {
+        $readable = (string) preg_replace_callback(
+            '/(?:%[89a-f][0-9a-f])+/',
+            static fn (array $codes): string => rawurldecode($codes[0]),
+            $sourceUrl,
+        );
+
+        return mb_check_encoding($readable, 'UTF-8') ? $readable : $sourceUrl;
     }
 
     /**

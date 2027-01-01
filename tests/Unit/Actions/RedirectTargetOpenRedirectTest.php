@@ -91,8 +91,8 @@ it('saves and resolves ordinary encoded local paths', function (string $target):
     $resolution = ResolveRedirectRuleAction::run('/encoded-local', recordHit: false);
     assert($resolution !== null);
 
-    expect($rule->target_url)->toBe(strtolower($target))
-        ->and($resolution->targetUrl)->toBe(strtolower($target));
+    expect($rule->target_url)->toBe($target)
+        ->and($resolution->targetUrl)->toBe($target);
 })->with(['/docs%2Fguide', '/files/%E2%9C%93']);
 
 it('refuses a regex substitution that produces a backslash target', function (): void {

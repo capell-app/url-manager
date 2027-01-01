@@ -95,7 +95,8 @@
                 "2026_11_04_120000_bound_url_manager_not_found_opportunities",
                 "2026_11_14_120000_add_source_hash_lookup_index_to_url_manager_redirect_rules_table",
                 "2026_12_12_000001_convert_url_manager_timestamp_columns_to_datetime",
-                "2026_12_12_000002_rename_url_manager_default_named_keys"
+                "2026_12_12_000002_rename_url_manager_default_named_keys",
+                "2026_12_30_000010_index_the_columns_url_manager_looks_up"
             ]
         }
     ],
@@ -260,10 +261,15 @@
             },
             {
                 "question": "Who can see the redirect rules?",
-                "answer": "Anyone who can open Redirects sees every rule for every site and can export them, so give that permission only to people who look after all your sites."
+                "answer": "People with permission to open Redirects see the rules of the sites they look after. Rules for every site, import and export are for people who look after all your sites."
             }
         ],
         "screenshots": [
+            {
+                "path": "docs/screenshots/url-manager-close-up.webp",
+                "alt": "Redirect list sending /whats-on to /events and /room-hire to /rooms, with how often each was used.",
+                "caption": "Old addresses lead to the new page, and you see how often each is used."
+            },
             {
                 "path": "docs/screenshots/installed-rule-created.png",
                 "alt": "Edit redirect rule dialog with a source address, a Permanent move outcome and a target address over the Redirects list",

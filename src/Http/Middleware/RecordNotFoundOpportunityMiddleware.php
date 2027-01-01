@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Capell\UrlManager\Http\Middleware;
 
-use Capell\Core\Models\Language;
-use Capell\Core\Models\Site;
 use Capell\UrlManager\Actions\RecordNotFoundOpportunityAction;
 use Capell\UrlManager\Data\NotFoundOpportunityData;
 use Capell\UrlManager\Exceptions\NotFoundOpportunityCapacityReachedException;
+use Capell\UrlManager\Support\VisitedAddress;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -42,10 +41,12 @@ final class RecordNotFoundOpportunityMiddleware
                 return $response;
             }
 
+            $visited = VisitedAddress::from($request);
+
             RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(
-                sourceUrl: $request->getRequestUri(),
-                siteId: $this->modelKey($request->attributes->get('site')),
-                languageId: $this->modelKey($request->attributes->get('language')),
+                sourceUrl: $visited->url,
+                siteId: $visited->siteId,
+                languageId: $visited->languageId,
                 context: [
                     'source' => 'frontend_404_middleware',
                 ],
@@ -91,14 +92,5 @@ final class RecordNotFoundOpportunityMiddleware
         }
 
         return false;
-    }
-
-    private function modelKey(mixed $value): ?int
-    {
-        if ($value instanceof Site || $value instanceof Language) {
-            return (int) $value->getKey();
-        }
-
-        return null;
     }
 }

@@ -61,7 +61,7 @@ return [
     'advanced' => 'Erweitert',
     'no_hits' => 'Noch keine Besuche',
     'needs_attention' => 'Erfordert Aufmerksamkeit',
-    'import_csv_help' => 'Laden Sie eine CSV-Datei hoch oder fügen Sie deren Inhalt ein. Nichts wird importiert, bevor Sie es geprüft und angewendet haben.',
+    'import_csv_help' => 'Laden Sie eine CSV-Datei mit höchstens :max KB hoch, das sind etwa 5.000 Weiterleitungen, oder fügen Sie deren Inhalt ein. Teilen Sie eine längere Liste auf mehrere Dateien auf. Importiert wird erst, wenn Sie die Prüfung bestätigen.',
     'import_resolve_help' => 'Zeilen, die Aufmerksamkeit erfordern, blockieren den gesamten Import. Gehen Sie zurück, um diese Zeilen in der CSV-Datei zu korrigieren oder zu entfernen, und prüfen Sie sie dann erneut. Bestehende Weiterleitungen, die als Aktualisierungen aufgeführt sind, werden beim Anwenden ersetzt.',
     'import_summary' => ':create, :update, :attention.',
     'import_summary_create' => '{1} :count neue Weiterleitung|[0,*] :count neue Weiterleitungen',

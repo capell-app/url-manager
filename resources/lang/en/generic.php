@@ -61,7 +61,7 @@ return [
     'advanced' => 'Advanced',
     'no_hits' => 'No visits yet',
     'needs_attention' => 'Needs attention',
-    'import_csv_help' => 'Upload a CSV file or paste its contents. Nothing is imported until you review and apply it.',
+    'import_csv_help' => 'Upload a CSV file of up to :max KB, about 5,000 redirects, or paste its contents. Divide a longer list into several files. Nothing is imported until you review and apply it.',
     'import_resolve_help' => 'Rows needing attention block the whole import. Correct or remove them in the CSV, then review again. Existing redirects listed as updates are replaced when you apply.',
     'import_summary' => ':create, :update, :attention.',
     'import_summary_create' => '{1} :count new redirect|[0,*] :count new redirects',

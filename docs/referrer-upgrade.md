@@ -7,3 +7,11 @@ Run the reduction command in the owning installed application after the release 
 ```bash
 php artisan url-manager:reduce-referrers
 ```
+
+The command says how many redirect hits and 404 opportunities it changed. A second run changes nothing.
+
+## Sites that upgraded before this was mended
+
+- **MySQL:** the migration ran without an error but left the raw referrers of 404 opportunities, query string included, in the `context` column. Run the command above once after updating.
+- **PostgreSQL:** the migration could stop with `operator does not exist: json = unknown`. Update the package and run `php artisan migrate` again.
+- **MariaDB and SQLite:** not affected.

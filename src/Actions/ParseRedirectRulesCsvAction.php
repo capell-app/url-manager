@@ -14,11 +14,22 @@ final class ParseRedirectRulesCsvAction
     use AsFake;
     use AsObject;
 
+    /** What a spreadsheet writes before the text of a UTF-8 file. */
+    private const string BYTE_ORDER_MARK = "\xEF\xBB\xBF";
+
     /**
+     * Reads comma-separated text, and what spreadsheets make of it: semicolons in countries that write a decimal
+     * comma, and tabs when cells are copied and pasted.
+     *
      * @return list<array<string, mixed>>
      */
     public function handle(string $csv): array
     {
+        if (str_starts_with($csv, self::BYTE_ORDER_MARK)) {
+            $csv = substr($csv, strlen(self::BYTE_ORDER_MARK));
+        }
+
+        $separator = $this->separator($csv);
         $stream = fopen('php://temp', 'r+');
 
         throw_if(
@@ -30,7 +41,7 @@ final class ParseRedirectRulesCsvAction
         fwrite($stream, $csv);
         rewind($stream);
 
-        $headers = fgetcsv($stream, escape: '');
+        $headers = fgetcsv($stream, separator: $separator, escape: '');
 
         if ($headers === false) {
             fclose($stream);
@@ -45,7 +56,7 @@ final class ParseRedirectRulesCsvAction
         $rows = [];
         $escape = in_array('csv_encoding', $normalizedHeaders, true) ? '' : '\\';
 
-        while (($values = fgetcsv($stream, escape: $escape)) !== false) {
+        while (($values = fgetcsv($stream, separator: $separator, escape: $escape)) !== false) {
             if ($values === [null]) {
                 continue;
             }
@@ -66,6 +77,7 @@ final class ParseRedirectRulesCsvAction
                         $row[$key] = substr($value, 1);
                     }
                 }
+
                 unset($row['csv_encoding']);
             }
 
@@ -75,5 +87,20 @@ final class ParseRedirectRulesCsvAction
         fclose($stream);
 
         return $rows;
+    }
+
+    /** The one the line of column names is written with; none of those names has any of the three in it. */
+    private function separator(string $csv): string
+    {
+        $headerLine = substr($csv, 0, strcspn($csv, "\r\n"));
+        $separator = ',';
+
+        foreach ([';', "\t"] as $candidate) {
+            if (substr_count($headerLine, $candidate) > substr_count($headerLine, $separator)) {
+                $separator = $candidate;
+            }
+        }
+
+        return $separator;
     }
 }

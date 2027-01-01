@@ -71,14 +71,14 @@
         ]
     },
     {
-        "claim": "A rule you add in the form applies across all your sites",
+        "claim": "In the form you choose one site or every site",
         "evidence": [
             "src/Filament/Pages/Schemas/RedirectRuleForm.php",
             "src/Filament/Pages/Tables/RedirectRulesTable.php"
         ]
     },
     {
-        "claim": "Anyone who can see Redirects sees every rule for every site and can export them",
+        "claim": "People see and change the rules of the sites they look after",
         "evidence": [
             "src/Filament/Pages/Tables/RedirectRulesTable.php",
             "src/Filament/Pages/RedirectRulesPage.php",

@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "6e28f3fd40154c5de69fab19264f12732bce6c8c",
+                "commit": "41939e88c354106e738ae5805a945a2b65fc559d",
                 "providers": {
                     "Providers/MigrationMetadataServiceProvider.php": "cea63d7efde11aba26a3cc1f5f2dc4e1cf9c28caa83f412e36e84618e4fee5ba",
-                    "Providers/UrlManagerServiceProvider.php": "0c08f08f40f3b6270daa07d48af165935bb9d650ebed3d8c8c09fb3c20701ea2"
+                    "Providers/UrlManagerServiceProvider.php": "4d2d8900c8874f63303b56556e21150c702927da98b6311387e039c5d3e195aa"
                 },
                 "configure": null
             },

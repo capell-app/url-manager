@@ -23,9 +23,9 @@ Go to **Redirects** in the admin to manage redirects and review 404s.
 
 ## Access and data visibility
 
-- `View:RedirectRulesPage` opens the redirect list and allows CSV export and template download. `Manage:RedirectRules` also opens the page and permits create, edit, import, activate, disable, and delete actions.
-- `View:NotFoundOpportunitiesPage` opens the 404 list. `Manage:NotFoundOpportunities` permits conversion, ignore, and reopen actions. Converting an opportunity creates a redirect even if the operator does not also have `Manage:RedirectRules`, so grant this permission only to people trusted to change public routing.
-- Neither table applies an operator site scope: both query installation-wide records, including global rules and records assigned to every site and language. The redirect export is installation-wide too. Do not grant either view permission to a site-limited operator who must not see other sites' paths.
+- `View:RedirectRulesPage` opens the redirect list and allows the template download, and CSV export with access to every site. `Manage:RedirectRules` also opens the page and permits create, edit, import, activate, disable, and delete actions.
+- `View:NotFoundOpportunitiesPage` opens the 404 list. `Manage:NotFoundOpportunities` permits conversion, ignore, and reopen actions. Converting a broken link creates a redirect even if the operator does not also have `Manage:RedirectRules`, so grant this permission only to people trusted to change public routing.
+- Both lists show only the sites a person looks after. Records without a site, such as a rule for every site, are shown to people with access to every site. Import, export and **Suggest targets** need that access too, because they cover every site.
 
 ## Build and test a rule
 
@@ -39,7 +39,7 @@ Exact and prefix sources are normalised to a lowercase path without a trailing s
 ## Import safely
 
 1. Download the template or export the current rules. Use `true` or `false` for **preserve_query**, and keep the supplied column names.
-2. Upload a CSV of at most 2 MB or paste its contents, then run **Preview import**.
+2. Upload a CSV of at most 512 KB, about 5,000 redirects, or paste its contents, then run **Preview import**.
 3. Correct every reported row. The admin does not start the import while preview validation finds an invalid row.
 4. Re-upload or paste the corrected CSV for **Import redirects**. Uploaded files are bound to the current operator session, consumed once, and deleted after preview or import.
 5. Check the imported and skipped counts, then export the rules again for a recovery record.
@@ -53,7 +53,7 @@ Matching source, site, language, and match-type values update the existing rule 
 
 ## 404 capture and retention
 
-Frontend 404 responses are grouped by normalised path unless capture is disabled. Admin, Livewire, debug, clockwork, and storage path prefixes are ignored by default. A managed 410 response is served before 404 capture, so it records a redirect hit rather than creating a 404 opportunity.
+Frontend 404 responses are grouped by normalised path unless capture is disabled. Admin, Livewire, debug, clockwork, and storage path prefixes are ignored by default. A managed 410 response is served before 404 capture, so it records a redirect hit rather than a broken link.
 
 Recording is bounded so scanner traffic cannot fill the table. One client address records at most 30 misses a minute (`not_found.max_recordings_per_client_per_minute`); further misses still return 404 but are not counted, and only a hash of the address is used for the limit. At most 10,000 distinct URLs are tracked (`not_found.max_tracked_urls`); once full, URLs already listed keep counting and new ones are dropped until pruning frees space. The limit is held in the database: each new URL claims a slot on a counter row in the same transaction as its insert, so concurrent misses cannot exceed it, and a unique index on the site, language and URL (with 0 standing for no site or language) means the same URL is never stored twice. Repeat misses are counted with one atomic update, so concurrent visits are never lost. If the database fails while a miss is recorded, the visitor still gets the ordinary 404 and nothing is stored.
 
@@ -61,7 +61,7 @@ The SEO Checks broken-link import records each link against the site it points a
 
 When SEO Checks is installed, **Import broken links from SEO Checks** on the 404 list adds links on this site that SEO Checks saw returning an error. Links to other websites are skipped, each link is scoped to the site of the page that contains it, and running the import again does not change hit counts. It requires `Manage:NotFoundOpportunities`.
 
-Redirect hit rows retain the normalised request path and the referring page in plaintext; IP address and user-agent values are stored as SHA-256 hashes. A 404 opportunity stores its path, context and the most recent referring page in plaintext. Both kinds of record reduce a referrer to its scheme, host, port and path: query strings, fragments, credentials and `;parameter` segments are never stored, and a value that is not a valid http(s) URL is discarded. The path is kept because it identifies the referring page, so a page whose own path embeds a secret in a plain segment would be stored as it is. Query strings are removed from the managed source path. Treat these records as browsing data and restrict database, backup, and admin access accordingly.
+Redirect hit rows retain the normalised request path and the referring page in plaintext; IP address and user-agent values are stored as SHA-256 hashes. A broken link stores its path, context and the most recent referring page in plaintext. Both kinds of record reduce a referrer to its scheme, host, port and path: query strings, fragments, credentials and `;parameter` segments are never stored, and a value that is not a valid http(s) URL is discarded. The path is kept because it identifies the referring page, so a page whose own path embeds a secret in a plain segment would be stored as it is. Query strings are removed from the managed source path. Treat these records as browsing data and restrict database, backup, and admin access accordingly.
 
 Upgrading: ask your deployment operator to complete the [referrer reduction procedure](referrer-upgrade.md) after the release has fully switched. Older release code can still write raw referrers while deployment is in progress. The reduction is idempotent and safe while the site is serving.
 

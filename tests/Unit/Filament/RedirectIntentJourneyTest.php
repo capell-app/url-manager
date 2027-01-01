@@ -3,11 +3,14 @@
 declare(strict_types=1);
 
 use Capell\UrlManager\Actions\BindRedirectRulesCsvUploadAction;
+use Capell\UrlManager\Actions\RecordNotFoundOpportunityAction;
 use Capell\UrlManager\Actions\UpsertRedirectRuleAction;
+use Capell\UrlManager\Data\NotFoundOpportunityData;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectOutcome;
 use Capell\UrlManager\Enums\RedirectStatusCode;
 use Capell\UrlManager\Enums\UrlManagerPermission;
+use Capell\UrlManager\Filament\Pages\NotFoundOpportunitiesPage;
 use Capell\UrlManager\Filament\Pages\RedirectRulesPage;
 use Capell\UrlManager\Filament\Pages\Schemas\RedirectRuleForm;
 use Capell\UrlManager\Models\RedirectRule;
@@ -37,6 +40,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+
+require_once dirname(__DIR__, 2) . '/Helpers.php';
 
 it('maps ordinary outcomes to established status defaults', function (RedirectOutcome $outcome, int $status): void {
     expect($outcome->defaultStatusCode())->toBe($status)
@@ -225,6 +230,21 @@ it('reviews staged and temporary uploads through the import wizard before allowi
         ->and(Storage::disk('local')->exists($temporary ? 'livewire-tmp/journey.csv' : $path))->toBeFalse();
     expect($page->applyImport($csv)->created)->toBe(1);
 })->with([false, true]);
+
+it('says that a broken link has its redirect', function (): void {
+    app()->singleton(NotificationMailbox::class);
+    Gate::define(UrlManagerPermission::ManageNotFoundOpportunities->value, static fn (?object $user = null): bool => true);
+    $brokenLink = RecordNotFoundOpportunityAction::run(new NotFoundOpportunityData(sourceUrl: '/missing', siteId: 1));
+    $convert = NotFoundOpportunitiesPage::table(Table::make(resolve(NotFoundOpportunitiesPage::class)))->getAction('convert_to_redirect');
+    throw_unless($convert instanceof Action, RuntimeException::class);
+
+    auth()->setUser(urlManagerActor());
+    $convert->record($brokenLink)->call(['data' => ['target_url' => '/about-us', 'status_code' => 302]]);
+
+    Notification::assertNotified('Redirect created');
+    expect(RedirectRule::query()->sole()->only(['source_url', 'target_url', 'status_code']))
+        ->toBe(['source_url' => '/missing', 'target_url' => '/about-us', 'status_code' => 302]);
+});
 
 it('retries pending import cache invalidation without writing the rules again', function (): void {
     Gate::define(UrlManagerPermission::ManageRedirectRules->value, static fn (?object $user = null): bool => true);

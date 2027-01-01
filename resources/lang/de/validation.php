@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'import_csv_missing' => 'Wählen Sie eine CSV-Datei aus oder fügen Sie deren Inhalt ein und fahren Sie dann fort.',
     'import_file_too_large' => 'Die Datei für den Weiterleitungsimport darf nicht größer als :max KB sein.',
     'redirect_already_exists' => 'Für diese URL, diese Website und diese Sprache besteht bereits eine Weiterleitung. Bearbeiten Sie die vorhandene Weiterleitung, um das Ziel zu ändern.',
     'url_empty' => 'Die URL darf nicht leer sein.',
@@ -14,8 +15,8 @@ return [
     'regex_too_long' => 'Quellen für Regex-Weiterleitungen dürfen nicht länger als :max Zeichen sein.',
     'absolute_target_host_not_allowed' => 'Absolute Weiterleitungsziele auf :host sind nicht zulässig.',
     'redirect_loop' => 'Diese Weiterleitung würde eine Weiterleitungsschleife oder einen Zyklus in der Weiterleitungskette erzeugen.',
-    'not_found_opportunity_missing' => 'Die 404-Gelegenheit wurde nicht gefunden.',
-    'not_found_opportunity_target_required' => 'Zum Umwandeln einer 404-Gelegenheit ist eine Ziel-URL erforderlich.',
+    'not_found_opportunity_missing' => 'Dieser defekte Link steht nicht mehr in der Liste.',
+    'not_found_opportunity_target_required' => 'Geben Sie ein, wohin der defekte Link führen soll.',
     'csv_row_error' => 'Zeile :row: :message',
     'csv_required_field' => 'Das Feld :field ist erforderlich.',
     'csv_field_invalid' => 'Das Feld :field enthält einen ungültigen Wert.',
@@ -31,5 +32,5 @@ return [
     'import_scope_not_found' => 'Die ID :id des Geltungsbereichs :field muss einen vorhandenen Datensatz bezeichnen.',
     'import_review_required' => 'Prüfen Sie eine nicht leere CSV-Datei und beheben Sie jede Zeile, die Aufmerksamkeit erfordert, bevor Sie den Import anwenden.',
     'redirect_site_not_authorised' => 'Sie können nur Weiterleitungen für Websites verwalten, denen Sie zugewiesen sind. Für eine Weiterleitung, die für alle Websites gilt, benötigen Sie Zugriff auf alle Websites.',
-    'site_not_authorised' => 'Sie können nur 404-Gelegenheiten für Websites verwalten, denen Sie zugewiesen sind. Bitten Sie eine Administratorin oder einen Administrator um Zugriff auf diese Website.',
+    'site_not_authorised' => 'Sie können nur defekte Links für Websites verwalten, denen Sie zugewiesen sind. Bitten Sie eine Administratorin oder einen Administrator um Zugriff auf diese Website.',
 ];

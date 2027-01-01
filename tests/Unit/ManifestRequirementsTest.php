@@ -121,7 +121,9 @@ it('uses authentic installed-app evidence while keeping documentation fixtures s
         ->filter(static fn (mixed $entry): bool => is_array($entry) && isset($entry['fixtureKind']));
 
     expect($requiredEntries)->not->toBeEmpty()
-        ->and($screenshots)->toHaveCount($requiredEntries->count())
+        ->and(array_column($screenshots, 'path'))->toContain('docs/screenshots/url-manager-close-up.webp', ...$requiredEntries->map(
+            static fn (array $entry): string => str_replace('packages/url-manager/', '', (string) $entry['screenshotPath']),
+        )->values()->all())
         ->and($screenshotContract['package'] ?? null)->toBe('url-manager')
         ->and($screenshotContract['composerName'] ?? null)->toBe('capell-app/url-manager')
         ->and($screenshotContract['generatedFor'] ?? null)->toBe('shared-capell-screenshot-runner')
@@ -139,8 +141,8 @@ it('uses authentic installed-app evidence while keeping documentation fixtures s
         ->and($fixtureEntries)->not->toBeEmpty()
         ->and($fixtureEntries->every(
             static fn (mixed $entry): bool => is_array($entry)
-                && ($entry['required'] ?? null) === false
-                && $entry['fixtureKind'] === 'documentation-outcome-fixture',
+                && ($entry['required'] ?? null) === isset($entry['closeUp'])
+                && $entry['fixtureKind'] === (isset($entry['closeUp']) ? 'installed-app-disposable-seed' : 'documentation-outcome-fixture'),
         ))->toBeTrue()
         ->and(json_encode($screenshotContract, JSON_THROW_ON_ERROR))
         ->toContain('installed-app');

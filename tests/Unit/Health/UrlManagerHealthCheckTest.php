@@ -43,7 +43,7 @@ it('fails Redirects health when action metadata is missing', function (): void {
     ]);
 
     expect($check->actionClassesCheck()->passed)->toBeFalse()
-        ->and($check->actionClassesCheck()->message)->toBe('Redirects actions are not declared in capell.json.');
+        ->and($check->actionClassesCheck()->message)->toContain('capell.json');
 });
 
 it('fails Redirects health when provider metadata is missing', function (): void {

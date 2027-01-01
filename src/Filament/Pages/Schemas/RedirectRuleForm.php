@@ -8,12 +8,14 @@ use BackedEnum;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
 use Capell\Core\Support\Permissions\SiteAccess;
+use Capell\UrlManager\Actions\NormalizeManagedUrlAction;
 use Capell\UrlManager\Actions\PrepareRedirectRuleDataAction;
 use Capell\UrlManager\Data\RedirectRuleData;
 use Capell\UrlManager\Enums\RedirectMatchType;
 use Capell\UrlManager\Enums\RedirectOutcome;
 use Capell\UrlManager\Enums\RedirectRuleStatus;
 use Capell\UrlManager\Enums\RedirectStatusCode;
+use Capell\UrlManager\Models\RedirectRule;
 use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -23,6 +25,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
 
 final class RedirectRuleForm
@@ -38,15 +41,30 @@ final class RedirectRuleForm
                     ->required()
                     ->maxLength(2048)
                     ->rules([
-                        fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
-                            if ($get('match_type') !== RedirectMatchType::Regex->value) {
+                        fn (Get $get, ?RedirectRule $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record): void {
+                            $matchType = RedirectMatchType::from(self::backedEnumValue($get('match_type'), RedirectMatchType::Exact->value));
+                            $value = is_string($value) ? $value : '';
+
+                            try {
+                                $sourceUrl = $matchType === RedirectMatchType::Regex
+                                    ? PrepareRedirectRuleDataAction::make()->normalizeRegexSource($value)
+                                    : NormalizeManagedUrlAction::run($value);
+                            } catch (InvalidArgumentException $invalidArgumentException) {
+                                $fail($invalidArgumentException->getMessage());
+
                                 return;
                             }
 
-                            try {
-                                PrepareRedirectRuleDataAction::make()->normalizeRegexSource((string) $value);
-                            } catch (InvalidArgumentException $invalidArgumentException) {
-                                $fail($invalidArgumentException->getMessage());
+                            $taken = RedirectRule::query()
+                                ->where('site_scope_key', $record instanceof RedirectRule ? $record->site_id ?? 0 : self::nullableInt($get('site_id')) ?? 0)
+                                ->where('language_scope_key', $record instanceof RedirectRule ? $record->language_id ?? 0 : self::nullableInt($get('language_id')) ?? 0)
+                                ->where('source_hash', hash('sha256', $sourceUrl))
+                                ->where('match_type', $matchType->value)
+                                ->when($record instanceof RedirectRule, fn (Builder $query): Builder => $query->whereKeyNot($record?->getKey()))
+                                ->exists();
+
+                            if ($taken) {
+                                $fail((string) __('capell-url-manager::validation.redirect_already_exists'));
                             }
                         },
                     ])

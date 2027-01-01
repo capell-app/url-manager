@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'import_csv_missing' => 'Choose a CSV file or paste its contents, then continue.',
     'import_file_too_large' => 'The redirect import file may not be larger than :max KB.',
     'redirect_already_exists' => 'A redirect already exists for this URL, site and language. Edit the existing redirect to change where it goes.',
     'url_empty' => 'URL cannot be empty.',
@@ -14,8 +15,8 @@ return [
     'regex_too_long' => 'Regex redirect sources may not be longer than :max characters.',
     'absolute_target_host_not_allowed' => 'Absolute redirect targets to :host are not allowed.',
     'redirect_loop' => 'This redirect would create a redirect loop or chain cycle.',
-    'not_found_opportunity_missing' => '404 opportunity was not found.',
-    'not_found_opportunity_target_required' => 'A target URL is required to convert a 404 opportunity.',
+    'not_found_opportunity_missing' => 'This broken link is no longer in the list.',
+    'not_found_opportunity_target_required' => 'Enter where the broken link should lead.',
     'csv_row_error' => 'Row :row: :message',
     'csv_required_field' => 'The :field field is required.',
     'csv_field_invalid' => 'The :field field has an invalid value.',
@@ -31,5 +32,5 @@ return [
     'import_scope_not_found' => 'The :field scope ID :id must identify an existing record.',
     'import_review_required' => 'Review a non-empty CSV and resolve every row needing attention before applying.',
     'redirect_site_not_authorised' => 'You can only manage redirects for sites you are assigned to. A redirect for every site needs access to all sites.',
-    'site_not_authorised' => 'You can only manage 404 opportunities for sites you are assigned to. Ask an administrator for access to this site.',
+    'site_not_authorised' => 'You can only manage broken links for sites you are assigned to. Ask an administrator for access to this site.',
 ];

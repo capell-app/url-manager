@@ -97,10 +97,10 @@ final class ReduceStoredReferrersAction
      * value the rules reject is discarded rather than kept.
      *
      * The context is edited as decoded objects so `{}` stays `{}` and `[]` stays
-     * `[]`, and each write only applies if the row still holds the snapshot that
-     * was read: a hit recorded by current code in between is never overwritten.
-     * A row skipped that way no longer carries the raw header or is picked up by
-     * the next run.
+     * `[]`. Rows that hold a raw header are read again under a lock before they are
+     * written, so a hit recorded in between is kept and one that arrives meanwhile
+     * waits. The stored JSON is never compared with its own text: MySQL never finds
+     * such a row and PostgreSQL refuses the query.
      */
     public function reduceOpportunityContexts(): int
     {
@@ -110,34 +110,46 @@ final class ReduceStoredReferrersAction
 
         $changed = 0;
 
-        DB::table(TableName::resolve(self::OPPORTUNITIES))->whereNotNull('context')->chunkById(self::ChunkSize, function (Collection $rows) use (&$changed): void {
-            DB::transaction(function () use ($rows, &$changed): void {
-                foreach ($rows as $row) {
-                    $context = json_decode((string) $row->context, false);
+        DB::table(TableName::resolve(self::OPPORTUNITIES))->whereNotNull('context')->select(['id', 'context'])->chunkById(self::ChunkSize, function (Collection $rows) use (&$changed): void {
+            $ids = $rows->filter(fn (stdClass $row): bool => $this->contextWithRawReferrer($row) instanceof stdClass)->pluck('id')->all();
 
-                    if (! $context instanceof stdClass || ! property_exists($context, 'referer')) {
-                        continue;
-                    }
-
-                    $raw = $context->referer;
-                    unset($context->referer);
-
-                    $query = DB::table(TableName::resolve(self::OPPORTUNITIES))->where('id', $row->id)->where('context', $row->context);
-
-                    if ($row->last_referrer_url === null) {
-                        $query->whereNull('last_referrer_url');
-                    } else {
-                        $query->where('last_referrer_url', $row->last_referrer_url);
-                    }
-
-                    $changed += $query->update([
-                        'last_referrer_url' => $row->last_referrer_url ?? (is_string($raw) ? NormalizeReferrerUrlAction::run($raw) : null),
-                        'context' => (array) $context === [] ? null : json_encode($context, JSON_THROW_ON_ERROR),
-                    ]);
-                }
-            });
+            if ($ids !== []) {
+                $changed += DB::transaction(fn (): int => $this->reduceLockedOpportunities($ids), 3);
+            }
         });
 
         return $changed;
+    }
+
+    /** @param  array<array-key, mixed>  $ids */
+    private function reduceLockedOpportunities(array $ids): int
+    {
+        $changed = 0;
+        $rows = DB::table(TableName::resolve(self::OPPORTUNITIES))->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get(['id', 'context', 'last_referrer_url']);
+
+        foreach ($rows as $row) {
+            $context = $this->contextWithRawReferrer($row);
+
+            if (! $context instanceof stdClass) {
+                continue;
+            }
+
+            $raw = $context->referer;
+            unset($context->referer);
+
+            $changed += DB::table(TableName::resolve(self::OPPORTUNITIES))->where('id', $row->id)->update([
+                'last_referrer_url' => $row->last_referrer_url ?? (is_string($raw) ? NormalizeReferrerUrlAction::run($raw) : null),
+                'context' => (array) $context === [] ? null : json_encode($context, JSON_THROW_ON_ERROR),
+            ]);
+        }
+
+        return $changed;
+    }
+
+    private function contextWithRawReferrer(stdClass $row): ?stdClass
+    {
+        $context = json_decode((string) $row->context, false);
+
+        return $context instanceof stdClass && property_exists($context, 'referer') ? $context : null;
     }
 }

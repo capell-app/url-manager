@@ -39,7 +39,7 @@ final class PrepareRedirectRuleDataAction
             );
         }
 
-        $targetUrl = NormalizeManagedUrlAction::run($data->targetUrl, allowAbsolute: true);
+        $targetUrl = $this->targetAsWritten($data->targetUrl);
         $this->assertAllowedTargetUrl($targetUrl);
         $this->assertNotSelfRedirect($data->matchType, $sourceUrl, $targetUrl);
         $this->assertPrefixTargetOutsideSource($data->matchType, $sourceUrl, $targetUrl);
@@ -66,6 +66,28 @@ final class PrepareRedirectRuleDataAction
         return $sourceUrl;
     }
 
+    /**
+     * Visitors are sent to the target as it is written: a file answers only to its own capitals, and a query or an
+     * anchor is there on purpose. Only the slash at the end of the path goes, as for every address here.
+     */
+    private function targetAsWritten(string $targetUrl): string
+    {
+        // Refuses what cannot be read as an address.
+        NormalizeManagedUrlAction::run($targetUrl, allowAbsolute: true);
+
+        $targetUrl = trim($targetUrl);
+        $pathEnd = strcspn($targetUrl, '?#');
+        $path = substr($targetUrl, 0, $pathEnd);
+
+        return ($path === '/' ? '/' : rtrim($path, '/')) . substr($targetUrl, $pathEnd);
+    }
+
+    /** The target in the form in which addresses are compared. */
+    private function comparable(string $targetUrl): string
+    {
+        return NormalizeManagedUrlAction::run($targetUrl, allowAbsolute: true);
+    }
+
     private function assertAllowedStatusCode(int $statusCode): void
     {
         $allowedStatusCodes = $this->allowedStatusCodes();
@@ -86,7 +108,7 @@ final class PrepareRedirectRuleDataAction
 
     private function assertNotSelfRedirect(RedirectMatchType $matchType, string $sourceUrl, string $targetUrl): void
     {
-        throw_if($matchType !== RedirectMatchType::Regex && $sourceUrl === $targetUrl, InvalidArgumentException::class, __('capell-url-manager::validation.self_redirect'));
+        throw_if($matchType !== RedirectMatchType::Regex && $sourceUrl === $this->comparable($targetUrl), InvalidArgumentException::class, __('capell-url-manager::validation.self_redirect'));
     }
 
     /**
@@ -99,7 +121,7 @@ final class PrepareRedirectRuleDataAction
             return;
         }
 
-        $targetPath = parse_url($targetUrl, PHP_URL_PATH);
+        $targetPath = parse_url($this->comparable($targetUrl), PHP_URL_PATH);
 
         throw_if(
             is_string($targetPath) && ($targetPath === $sourceUrl || str_starts_with($targetPath, rtrim($sourceUrl, '/') . '/')),
@@ -110,12 +132,12 @@ final class PrepareRedirectRuleDataAction
 
     private function resolveFinalTargetUrl(string $sourceUrl, string $targetUrl, RedirectRuleData $data, ?int $ignoredRuleId): string
     {
-        if ($data->matchType !== RedirectMatchType::Exact || parse_url($targetUrl, PHP_URL_HOST) !== null) {
+        if ($data->targetIsPage || $data->matchType !== RedirectMatchType::Exact || parse_url($targetUrl, PHP_URL_HOST) !== null) {
             return $targetUrl;
         }
 
         $visitedUrls = [$sourceUrl];
-        $currentUrl = $targetUrl;
+        $currentUrl = $this->comparable($targetUrl);
         $maxDepth = max(1, (int) config('capell-url-manager.redirects.max_chain_depth', 10));
 
         for ($depth = 0; $depth < $maxDepth; $depth++) {
@@ -127,11 +149,17 @@ final class PrepareRedirectRuleDataAction
 
             $nextRule = $this->findActiveExactRule($currentUrl, $data, $ignoredRuleId);
 
-            if (! $nextRule instanceof RedirectRule || parse_url($nextRule->target_url, PHP_URL_HOST) !== null) {
-                return $nextRule instanceof RedirectRule ? $nextRule->target_url : $currentUrl;
+            if (! $nextRule instanceof RedirectRule) {
+                return $targetUrl;
             }
 
-            $currentUrl = $nextRule->target_url;
+            $targetUrl = $nextRule->target_url;
+
+            if (parse_url($targetUrl, PHP_URL_HOST) !== null) {
+                return $targetUrl;
+            }
+
+            $currentUrl = $this->comparable($targetUrl);
         }
 
         throw new InvalidArgumentException((string) __('capell-url-manager::validation.redirect_loop'));
@@ -146,6 +174,7 @@ final class PrepareRedirectRuleDataAction
             ->where('match_type', RedirectMatchType::Exact->value)
             // Gone leads nowhere. The page can come back at that address, so the redirect keeps it.
             ->where('status_code', '!=', 410)
+            ->where('target_url', '!=', '')
             ->where('source_hash', $this->hash($sourceUrl))
             ->where(function (Builder $query) use ($data): void {
                 $query->whereNull('site_id')

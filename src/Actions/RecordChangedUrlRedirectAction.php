@@ -49,6 +49,7 @@ final class RecordChangedUrlRedirectAction
             preserveQuery: $data->preserveQuery,
             notes: $data->notes,
             createdByUserId: $data->createdByUserId,
+            targetIsPage: true,
         ));
 
         $this->recordChildPrefixRedirects($previousUrl, $currentUrl, $data);
@@ -57,27 +58,69 @@ final class RecordChangedUrlRedirectAction
     }
 
     /**
-     * A page that moves back to a URL it used to occupy would otherwise meet its
-     * own earlier redirect, which points from the URL it now serves to the one it
-     * just left and makes the new redirect a loop. Deactivate that reverse
-     * redirect, keeping its record, so the page's address resolves to the page.
+     * A page that moves back to an address it had before, also by way of others, meets its own
+     * earlier redirect there. That one sends the address the page now has to one it has left, and
+     * with the new redirect the two would lead in a circle. Deactivate it, keeping its record, so
+     * the page's address resolves to the page.
      */
     private function retireReverseRedirects(string $previousUrl, string $currentUrl, ChangedUrlRedirectData $data): void
     {
         resolve(RedirectGraphMutationMutex::class)->run(function () use ($previousUrl, $currentUrl, $data): void {
-            $retired = RedirectRule::query()
-                ->where('site_scope_key', $data->siteId ?? 0)
-                ->where('language_scope_key', $data->languageId ?? 0)
-                ->where('status', RedirectRuleStatus::Active->value)
-                ->whereIn('match_type', [RedirectMatchType::Exact->value, RedirectMatchType::Prefix->value])
-                ->where('source_hash', hash('sha256', $currentUrl))
-                ->where('target_hash', hash('sha256', $previousUrl))
-                ->update(['status' => RedirectRuleStatus::Inactive->value]);
+            $retired = 0;
+
+            foreach ([RedirectMatchType::Exact, RedirectMatchType::Prefix] as $matchType) {
+                $redirectRule = $this->activeRule($matchType, $currentUrl, $data);
+
+                if ($redirectRule instanceof RedirectRule && $this->leadsTo($redirectRule, $previousUrl, $data)) {
+                    $redirectRule->forceFill(['status' => RedirectRuleStatus::Inactive->value])->save();
+                    $retired++;
+                }
+            }
 
             if ($retired > 0) {
                 InvalidateRedirectRuleRuntimeCacheAction::run();
             }
         });
+    }
+
+    /** Whether a visitor sent on by this redirect, and by those after it, comes to the address. */
+    private function leadsTo(RedirectRule $redirectRule, string $address, ChangedUrlRedirectData $data): bool
+    {
+        $seen = [];
+
+        while (! in_array($redirectRule->source_url, $seen, true)) {
+            // A target keeps its capitals, query and anchor; addresses are compared without them.
+            $target = $redirectRule->target_url === '' ? '' : NormalizeManagedUrlAction::run($redirectRule->target_url, allowAbsolute: true);
+
+            if ($target === $address) {
+                return true;
+            }
+
+            $seen[] = $redirectRule->source_url;
+            $next = $this->activeRule($redirectRule->match_type, $target, $data);
+
+            if (! $next instanceof RedirectRule) {
+                return false;
+            }
+
+            $redirectRule = $next;
+        }
+
+        return false;
+    }
+
+    private function activeRule(RedirectMatchType $matchType, string $sourceUrl, ChangedUrlRedirectData $data): ?RedirectRule
+    {
+        /** @var RedirectRule|null $redirectRule */
+        $redirectRule = RedirectRule::query()
+            ->where('site_scope_key', $data->siteId ?? 0)
+            ->where('language_scope_key', $data->languageId ?? 0)
+            ->where('status', RedirectRuleStatus::Active->value)
+            ->where('match_type', $matchType->value)
+            ->where('source_hash', hash('sha256', $sourceUrl))
+            ->first();
+
+        return $redirectRule;
     }
 
     private function recordChildPrefixRedirects(string $previousUrl, string $currentUrl, ChangedUrlRedirectData $data): void
